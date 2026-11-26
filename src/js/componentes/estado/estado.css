@@ -1,0 +1,13 @@
+.estado {
+  min-height: 1.25rem;   /* não pula quando o texto aparece */
+  font-size: 0.8125rem;
+}
+
+.estado:empty {
+  min-height: 0;
+}
+
+.estado--carregando { color: var(--cor-texto-mutado); }
+.estado--sucesso    { color: var(--cor-primaria); }
+.estado--vazio      { color: var(--cor-texto-mutado); }
+.estado--erro       { color: var(--cor-aviso-texto); font-weight: 600; }

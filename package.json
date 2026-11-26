@@ -1,0 +1,34 @@
+{
+  "name": "o-que-devo-ler",
+  "version": "1.0.0",
+  "description": "O que devo ler: busca de livros na Open Library, com cache, favoritos e Capacitor. Prova final de PDM (FATEC Mogi das Cruzes).",
+  "type": "module",
+  "keywords": [
+    "capacitor",
+    "mobile",
+    "open-library",
+    "pdm"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:sync": "vite build && npx cap sync android",
+    "api:dev": "backend\\.venv\\Scripts\\python.exe -m uvicorn main:app --app-dir backend --reload --port 8000",
+    "api:test": "backend\\.venv\\Scripts\\python.exe backend\\verificar.py && backend\\.venv\\Scripts\\python.exe backend\\testar_rotas.py"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/preferences": "^8.0.1",
+    "lucide": "^1.80.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "vite": "^8.3.8"
+  },
+  "author": "Anabelle Ackel de Moraes, Roberta Celestino, Gabriela Silveira Lima",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

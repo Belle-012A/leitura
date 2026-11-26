@@ -1,0 +1,13 @@
+{
+  "name": "O que devo ler",
+  "short_name": "O que devo ler",
+  "start_url": "index.html",
+  "display": "standalone",
+  "icons": [{
+    "src": "assets/imgs/logo.png",
+    "sizes": "512x512",
+    "type": "image/png"
+  }],
+  "background_color": "#fbfaf8",
+  "theme_color": "#c85a17"
+}

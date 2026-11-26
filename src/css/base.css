@@ -1,0 +1,182 @@
+/* ==========================================================
+   base.css: regras que valem para o app inteiro.
+   Cores, raios e sombras vêm de tokens.css: nada de cor solta aqui.
+   Layout só com Flexbox (sem grade CSS). A tela tem de funcionar
+   a 360 px sem rolagem lateral.
+   ========================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--cor-badge-fundo);
+}
+
+html,
+body {
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  border-left: 1px solid var(--cor-borda);
+  border-right: 1px solid var(--cor-borda);
+  box-shadow: 0 0 24px rgba(60, 42, 33, 0.08);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--cor-primaria);
+}
+
+svg.lucide {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-destaque);
+  outline-offset: 2px;
+}
+
+/* a tela fica acima do menu fixo de baixo */
+#app {
+  min-height: 100dvh;
+  padding-bottom: calc(64px + 24px);
+}
+
+/* só para leitor de tela: some visualmente, continua lido */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Tela: o miolo de cada página ---------- */
+.tela {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px 16px 24px;
+}
+
+.tela__titulo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tela__subtitulo {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.tela__secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.apoio {
+  font-size: 0.8125rem;
+  color: var(--cor-texto-mutado);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Cartão e lista ---------- */
+.cartao {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--radius-md);
+  box-shadow: var(--sombra-card);
+  padding: 12px;
+}
+
+.lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Botões: uma única ação em destaque por tela ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--cor-texto);
+}
+
+.botao--destaque {
+  background: var(--cor-destaque);
+  border-color: var(--cor-destaque);
+  color: #fff;
+}
+
+.botao--destaque:hover {
+  background: var(--cor-destaque-hover);
+}
+
+.botao--texto {
+  background: transparent;
+  border-color: transparent;
+  color: var(--cor-primaria);
+}
+
+.botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Aviso (ex.: "dados de 14h32" sem internet) ---------- */
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

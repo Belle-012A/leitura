@@ -1,0 +1,26 @@
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.vazio__icone {
+  width: 32px;
+  height: 32px;
+  color: var(--cor-texto-mutado);
+}
+
+.vazio__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.vazio__texto {
+  max-width: 32ch;
+  color: var(--cor-texto-mutado);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}

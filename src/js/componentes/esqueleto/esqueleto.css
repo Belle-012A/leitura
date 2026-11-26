@@ -1,0 +1,49 @@
+.esqueleto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.esqueleto__capa,
+.esqueleto__linha {
+  display: block;
+  border-radius: 6px;
+  background: var(--cor-borda);
+  animation: esqueleto-pulsa 1.2s ease-in-out infinite alternate;
+}
+
+/* a capa do livro: proporção de capa, sem largura fixa */
+.esqueleto__capa {
+  flex: 0 0 auto;
+  min-width: 48px;
+  min-height: 68px;
+}
+
+.esqueleto__linhas {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.esqueleto__linha {
+  min-height: 12px;
+}
+
+.esqueleto__linha--curta {
+  width: 55%;
+}
+
+@keyframes esqueleto-pulsa {
+  from { opacity: 1; }
+  to   { opacity: 0.45; }
+}
+
+/* quem pediu menos movimento no aparelho vê a silhueta parada */
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto__capa,
+  .esqueleto__linha {
+    animation: none;
+  }
+}

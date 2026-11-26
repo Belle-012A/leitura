@@ -1,0 +1,67 @@
+/* Menu de baixo: Flexbox, cinco itens no máximo, tudo dentro de 360 px. */
+.navbar-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(100%, 440px);
+  height: 64px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--cor-superficie);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.navbar {
+  height: 100%;
+}
+
+.navbar__lista {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  list-style: none;
+}
+
+.navbar__lista > li {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.navbar-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 2px;
+  color: var(--cor-texto-mutado);
+  font-size: 0.75rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.navbar-item:hover,
+.navbar-item:focus-visible {
+  color: var(--cor-destaque);
+}
+
+/* item aceso: cor principal e um traço em cima */
+.navbar-item--ativo {
+  color: var(--cor-primaria);
+  font-weight: 700;
+}
+
+.navbar-item--ativo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 40px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--cor-primaria);
+}
