@@ -1,0 +1,75 @@
+/* Tela 3. Capa e ficha lado a lado, em Flexbox, sem largura fixa. */
+.detalhe__miolo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.detalhe__capa {
+  flex: 1 1 34%;
+  min-width: 0;
+}
+
+.detalhe__capa img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--cor-badge-fundo);
+}
+
+.detalhe__sem-capa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  border-radius: var(--radius-md);
+  background: var(--cor-badge-fundo);
+  color: var(--cor-texto-mutado);
+}
+
+.detalhe__info {
+  flex: 2 1 60%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detalhe__titulo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.detalhe__meta {
+  color: var(--cor-texto-mutado);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.detalhe__assuntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.detalhe__assunto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cor-badge-fundo);
+  color: var(--cor-badge-texto);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.detalhe__descricao {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}

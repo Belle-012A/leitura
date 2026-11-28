@@ -1,0 +1,59 @@
+{
+  "info": {
+    "name": "Open Library - O que devo ler",
+    "description": "Pedidos usados na prova para conferir a busca, a obra e o autor. A API e publica e nao pede chave.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Busca (search.json)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "https://openlibrary.org/search.json?q=dom%20casmurro&limit=2&fields=key,title,author_name,first_publish_year,cover_i,subject",
+          "protocol": "https",
+          "host": ["openlibrary", "org"],
+          "path": ["search.json"],
+          "query": [
+            { "key": "q", "value": "dom casmurro" },
+            { "key": "limit", "value": "2" },
+            { "key": "fields", "value": "key,title,author_name,first_publish_year,cover_i,subject" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Obra (works)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "https://openlibrary.org/works/OL1003040W.json",
+          "protocol": "https",
+          "host": ["openlibrary", "org"],
+          "path": ["works", "OL1003040W.json"]
+        }
+      }
+    },
+    {
+      "name": "Autor (authors)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "https://openlibrary.org/authors/OL93286A.json",
+          "protocol": "https",
+          "host": ["openlibrary", "org"],
+          "path": ["authors", "OL93286A.json"]
+        }
+      }
+    }
+  ]
+}

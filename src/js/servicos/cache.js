@@ -4,21 +4,52 @@
 // Usa localStorage de propósito: o Preferences (recurso nativo) fica só
 // com os favoritos, porque é o que conta como recurso nativo na prova.
 //
-// Quem implementa: integrante 1.
-// TODO: guardar(chave, dados) grava { dados, quando: Date.now() } com JSON
-// TODO: ler(chave) devolve os dados guardados, ou null
-// TODO: quandoGuardou(chave) devolve um Date, ou null (usado no aviso e na tela Sobre)
+// Chaves combinadas com as telas:
+//   busca:<termo>   última lista da tela Resultados
+//   livro:<id>      último livro da tela Detalhe
+//
+// O que fica gravado: { dados, quando }  (quando = Date.now())
+
+const PREFIXO = 'oql-cache:'
+
+function chaveLocal(chave) {
+  return PREFIXO + chave
+}
+
+function lerPacote(chave) {
+  let texto
+  try {
+    texto = localStorage.getItem(chaveLocal(chave))
+  } catch {
+    return null
+  }
+  if (!texto) return null
+  try {
+    const pacote = JSON.parse(texto)
+    if (!pacote || typeof pacote.quando !== 'number' || !('dados' in pacote)) return null
+    return pacote
+  } catch {
+    return null
+  }
+}
 
 function guardar(chave, dados) {
-  throw new Error(`guardar("${chave}") ainda não foi implementada`)
+  const pacote = { dados, quando: Date.now() }
+  try {
+    localStorage.setItem(chaveLocal(chave), JSON.stringify(pacote))
+  } catch {
+    // sem espaço ou armazenamento bloqueado: a tela segue com o dado fresco
+  }
 }
 
 function ler(chave) {
-  throw new Error(`ler("${chave}") ainda não foi implementada`)
+  const pacote = lerPacote(chave)
+  return pacote ? pacote.dados : null
 }
 
 function quandoGuardou(chave) {
-  throw new Error(`quandoGuardou("${chave}") ainda não foi implementada`)
+  const pacote = lerPacote(chave)
+  return pacote ? new Date(pacote.quando) : null
 }
 
 export { guardar, ler, quandoGuardou }
