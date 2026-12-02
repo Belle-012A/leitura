@@ -126,7 +126,7 @@ Na pasta do projeto (`o-que-devo-ler`):
 npm install
 ```
 
-As dependências já estão listadas em `package.json`: Vite, `@capacitor/core`, `@capacitor/cli`, `@capacitor/preferences` e lucide. Não há chave de API para configurar.
+As dependências já estão listadas em `package.json`: Vite, `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, `@capacitor/preferences` e lucide. Não há chave de API para configurar.
 
 ### 2. Rodar no navegador (desenvolvimento)
 
@@ -163,7 +163,7 @@ npx cap open android          # abre a pasta android/ no Android Studio
 
 No Android Studio, aperte **Run** com o emulador ou o aparelho escolhido.
 
-> A pasta `android/` ainda não está no projeto. Ela é gerada pelo `npx cap add android` e não é código escrito à mão.
+> A pasta `android/` é gerada pelo `npx cap add android`; não é código escrito à mão.
 
 ### Em qual programa abrir cada pasta
 
