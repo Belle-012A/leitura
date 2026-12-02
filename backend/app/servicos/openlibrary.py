@@ -53,7 +53,11 @@ class OpenLibraryClient:
             'limit': limite,
             'fields': CAMPOS_DA_BUSCA,
         })
-        return dados or {'docs': []}
+        if dados is None:
+            raise OpenLibraryIndisponivel('A busca da Open Library respondeu com erro 404.')
+        if not isinstance(dados, dict) or not isinstance(dados.get('docs'), list):
+            raise OpenLibraryIndisponivel('A Open Library devolveu uma resposta de busca inválida.')
+        return dados
 
     def obra(self, obra_id):
         """Uma obra pelo id (ex.: 'OL27448W'). None se não existir."""

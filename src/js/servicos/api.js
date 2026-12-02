@@ -28,9 +28,9 @@ function enderecoDaApi(caminho, parametros = {}) {
   return url.toString()
 }
 
-// O único fetch do app. Devolve o JSON, ou null quando o backend responde 404.
+// O único fetch do app. A consulta de uma obra pode tratar 404 como ausência.
 // Só lança erro com mensagem para a tela.
-async function pedir(url) {
+async function pedir(url, { aceitar404 = false } = {}) {
   let resposta
   try {
     resposta = await fetch(url, { headers: { Accept: 'application/json' } })
@@ -39,14 +39,16 @@ async function pedir(url) {
     falha.semConexao = true
     throw falha
   }
-  if (resposta.status === 404) return null
+  if (resposta.status === 404 && aceitar404) return null
   if (!resposta.ok) {
     // o backend explica o motivo em "detail" (422: pedido inválido; 503: Open Library fora)
     const corpo = await resposta.json().catch(() => ({}))
     const motivo = typeof corpo.detail === 'string'
       ? corpo.detail
       : `O servidor respondeu com erro ${resposta.status}. Tente de novo.`
-    throw new Error(motivo)
+    const falha = new Error(`HTTP ${resposta.status} · ${motivo}`)
+    falha.status = resposta.status
+    throw falha
   }
   return resposta.json()
 }
@@ -68,14 +70,19 @@ function converterLivro(livro) {
 
 async function buscarLivros(termo) {
   const dados = await pedir(enderecoDaApi('/api/livros', { q: termo }))
-  return (dados ?? []).map(converterLivro)
+  if (!Array.isArray(dados)) throw new Error('O serviço de busca retornou uma resposta inválida.')
+  return dados.map(converterLivro)
 }
 
 // Aceita a chave completa ('/works/OL27448W') ou só o id ('OL27448W').
 async function buscarLivro(chave) {
   const id = String(chave).split('/').pop()
-  const dados = await pedir(enderecoDaApi(`/api/livros/${encodeURIComponent(id)}`))
+  const dados = await pedir(enderecoDaApi(`/api/livros/${encodeURIComponent(id)}`), { aceitar404: true })
   return dados === null ? null : converterLivro(dados)
 }
 
-export { API_URL, enderecoDaApi, pedir, buscarLivros, buscarLivro, converterLivro }
+function falhaTemporaria(erro) {
+  return Boolean(erro.semConexao || (erro.status >= 500 && erro.status < 600))
+}
+
+export { API_URL, enderecoDaApi, pedir, buscarLivros, buscarLivro, converterLivro, falhaTemporaria }

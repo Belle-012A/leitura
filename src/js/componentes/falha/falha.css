@@ -24,3 +24,12 @@ svg.falha__icone.lucide {
   margin-bottom: 8px;
   overflow-wrap: anywhere;
 }
+
+.aviso--cache {
+  flex-wrap: wrap;
+}
+
+.aviso--cache .botao {
+  padding-inline: var(--espaco-2);
+  text-decoration: underline;
+}

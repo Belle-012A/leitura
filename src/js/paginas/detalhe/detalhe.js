@@ -1,13 +1,14 @@
 import './detalhe.css'
-import { buscarLivro } from '../../servicos/api.js'
+import { buscarLivro, falhaTemporaria } from '../../servicos/api.js'
 import { guardar, ler, quandoGuardou } from '../../servicos/cache.js'
 import { alternarFavorito, estaSalvo } from '../../armazenamento/favoritos.js'
 import { cabecalho } from '../../componentes/cabecalho/cabecalho.js'
 import { esqueleto } from '../../componentes/esqueleto/esqueleto.js'
-import { mostrarFalha } from '../../componentes/falha/falha.js'
+import { mostrarFalha, avisoDeCache, ligarNovaTentativa } from '../../componentes/falha/falha.js'
 import { atualizarMarcador, marcador } from '../../componentes/marcador/marcador.js'
 import { vazio } from '../../componentes/vazio/vazio.js'
-import { escapar, formatarHora } from '../../util/formatos.js'
+import { escapar } from '../../util/formatos.js'
+import { enderecoDaCapa } from '../../util/capas.js'
 import { saiuDaTela } from '../../util/tela.js'
 
 // Tela 3 · Detalhe: um livro escolhido, aberto pelo id na rota (#/detalhe/OL27448W).
@@ -17,31 +18,30 @@ function chaveDoLivro(id) {
   return `livro:${id}`
 }
 
-// A Open Library às vezes manda a descrição com marcas de markdown (**texto**).
-// A tela mostra o texto, sem interpretar essas marcas.
-function textoDaDescricao(texto) {
-  return String(texto).replaceAll('**', '')
+// Formatação limitada a texto escapado e elementos fixos. Links ficam como texto.
+function htmlDaDescricao(descricao) {
+  const texto = String(descricao ?? '').trim()
+    .replace(/!?\[([^\]\n]*)\]\([^\n)]*\)/g, '$1')
+    .replace(/^[ \t]{0,3}(?:#{1,6}|>) +/gm, '')
+    .trim()
+  if (!texto) return '<p class="apoio">Descrição indisponível</p>'
+
+  return texto.split(/\r?\n(?:[ \t]*\r?\n)+/).map(paragrafo => {
+    const html = escapar(paragrafo).replace(/(\*\*|__|\*|_|`)([^\n]+?)\1/g, (_, marca, conteudo) => {
+      const tag = marca.length === 2 ? 'strong' : marca === '`' ? 'code' : 'em'
+      return `<${tag}>${conteudo}</${tag}>`
+    })
+    return `<p>${html}</p>`
+  }).join('')
 }
 
-function avisoDeCache(quando) {
-  if (!quando) return ''
-  return `
-    <p class="aviso" role="status">
-      <i data-lucide="wifi-off"></i>
-      Sem internet: dados de ${formatarHora(quando)}.
-    </p>`
-}
-
-function htmlDoLivro(livro, quando) {
+function htmlDoLivro(livro, aviso) {
   const autores = livro.autores.length
     ? livro.autores.map(escapar).join(', ')
     : 'Autor não informado'
   const ano = livro.ano
     ? `<p class="detalhe__meta">Publicado em ${escapar(livro.ano)}</p>`
     : ''
-  const capa = livro.capa
-    ? `<img src="${escapar(livro.capa)}" alt="Capa de ${escapar(livro.titulo)}">`
-    : `<div class="detalhe__sem-capa" aria-hidden="true"><i data-lucide="book"></i></div>`
   const assuntos = livro.assuntos.length
     ? `<ul class="detalhe__assuntos">
         ${livro.assuntos.map(assunto => `
@@ -52,23 +52,24 @@ function htmlDoLivro(livro, quando) {
           </li>`).join('')}
       </ul>`
     : ''
-  const descricao = livro.descricao
-    ? `<p class="detalhe__descricao">${escapar(textoDaDescricao(livro.descricao))}</p>`
-    : ''
-
   return `
     <section class="tela detalhe">
-      ${avisoDeCache(quando)}
-      <article class="detalhe__miolo">
-        <div class="detalhe__capa">${capa}</div>
+      ${aviso}
+      <article class="cartao detalhe__miolo">
+        <div class="detalhe__capa">
+          <div class="detalhe__sem-capa"><i data-lucide="book-open" aria-hidden="true"></i><span>Sem capa</span></div>
+        </div>
         <div class="detalhe__info">
           <h2 class="detalhe__titulo">${escapar(livro.titulo)}</h2>
           <p class="detalhe__meta">${autores}</p>
           ${ano}
         </div>
       </article>
+      <section class="cartao detalhe__descricao" aria-labelledby="detalhe-descricao">
+        <h2 class="tela__subtitulo" id="detalhe-descricao">Descrição</h2>
+        ${htmlDaDescricao(livro.descricao)}
+      </section>
       ${assuntos}
-      ${descricao}
     </section>`
 }
 
@@ -90,17 +91,39 @@ function adicionarEventos(livro, endereco) {
   })
 }
 
-async function desenharLivro(app, livro, quando, endereco) {
+function carregarCapa(app, livro, capaDaBusca) {
+  const capas = [...new Set([livro.capa, capaDaBusca].map(enderecoDaCapa).filter(Boolean))]
+  const quadro = app.querySelector('.detalhe__capa')
+  const alternativa = quadro?.firstElementChild
+  if (!quadro || !alternativa) return
+
+  function carregarProximaCapa() {
+    const endereco = capas.shift()
+    if (!endereco) return
+    const imagem = document.createElement('img')
+    imagem.alt = `Capa de ${livro.titulo}`
+    imagem.addEventListener('load', () => {
+      alternativa.replaceWith(imagem)
+    }, { once: true })
+    imagem.addEventListener('error', carregarProximaCapa, { once: true })
+    imagem.src = endereco
+  }
+
+  carregarProximaCapa()
+}
+
+async function desenharLivro(app, { voltar, livro, capaDaBusca, aviso = '', endereco }) {
   const salvo = await estaSalvo(livro.chave).catch(() => false)
   if (saiuDaTela(endereco)) return
 
   const topo = cabecalho({
     titulo: 'Detalhe',
-    voltar: '#/resultados',
+    voltar,
     acoes: marcador({ salvo, titulo: livro.titulo, id: 'btn-favorito' }),
   })
-  app.innerHTML = `${topo}${htmlDoLivro(livro, quando)}`
+  app.innerHTML = `${topo}${htmlDoLivro(livro, aviso)}`
   adicionarEventos(livro, endereco)
+  carregarCapa(app, livro, capaDaBusca)
 }
 
 function desenharVazio(app, topo, titulo, texto) {
@@ -114,7 +137,9 @@ function desenharVazio(app, topo, titulo, texto) {
 
 async function detalhe(app, parametros) {
   const id = parametros.get('id')
-  const topo = cabecalho({ titulo: 'Detalhe', voltar: '#/resultados' })
+  const termo = parametros.get('q')?.trim()
+  const voltar = termo ? `#/resultados?q=${encodeURIComponent(termo)}` : '#/resultados'
+  const topo = cabecalho({ titulo: 'Detalhe', voltar })
   const endereco = window.location.hash
 
   if (!id) {
@@ -124,20 +149,28 @@ async function detalhe(app, parametros) {
 
   app.innerHTML = `${topo}<section class="tela">${esqueleto(1)}</section>`
 
+  const busca = termo || ler('ultima-busca')
+  const resultadosGuardados = busca ? ler(`busca:${busca}`) : null
+  const capaDaBusca = Array.isArray(resultadosGuardados)
+    ? resultadosGuardados.find(item => item?.id === id)?.capa
+    : null
   const chave = chaveDoLivro(id)
   let livro
   try {
     livro = await buscarLivro(id)
   } catch (erro) {
     if (saiuDaTela(endereco)) return
-    if (erro.semConexao) {
+    const tentarDeNovo = () => detalhe(app, parametros)
+    if (falhaTemporaria(erro)) {
       const guardado = ler(chave)
       if (guardado) {
-        await desenharLivro(app, guardado, quandoGuardou(chave), endereco)
+        const aviso = avisoDeCache(quandoGuardou(chave), !navigator.onLine)
+        await desenharLivro(app, { voltar, livro: guardado, capaDaBusca, aviso, endereco })
+        ligarNovaTentativa(app, tentarDeNovo)
         return
       }
     }
-    mostrarFalha(app, erro, () => detalhe(app, parametros), topo)
+    mostrarFalha(app, erro, tentarDeNovo, topo)
     return
   }
 
@@ -154,7 +187,7 @@ async function detalhe(app, parametros) {
   }
 
   guardar(chave, livro)
-  await desenharLivro(app, livro, null, endereco)
+  await desenharLivro(app, { voltar, livro, capaDaBusca, endereco })
 }
 
 export default {
