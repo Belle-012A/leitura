@@ -7,9 +7,9 @@
   text-align: center;
 }
 
-.falha__icone {
-  width: 32px;
-  height: 32px;
+svg.falha__icone.lucide {
+  width: 10%;
+  height: auto;
   color: var(--cor-texto-mutado);
 }
 

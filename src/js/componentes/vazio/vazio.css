@@ -7,9 +7,9 @@
   text-align: center;
 }
 
-.vazio__icone {
-  width: 32px;
-  height: 32px;
+svg.vazio__icone.lucide {
+  width: 10%;
+  height: auto;
   color: var(--cor-texto-mutado);
 }
 

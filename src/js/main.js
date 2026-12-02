@@ -12,21 +12,18 @@ function encontrarPagina(hash) {
   let segmentos = caminho.split('/').filter(Boolean)
   if (segmentos.length === 0) segmentos = ['inicio']       // "#/" vai para o início
 
-  for (const rota of mapaderotas) {
+  const rota = mapaderotas.find(rota => {
     const padrao = rota.url.replace(/^#\//, '').split('/')
-    if (padrao.length !== segmentos.length) continue
+    return padrao.length === segmentos.length
+      && padrao.every((parte, i) => parte.startsWith(':') || parte === segmentos[i])
+  })
+  if (!rota) return null
 
-    const parametros = new URLSearchParams(query)
-    const casa = padrao.every((parte, i) => {
-      if (parte.startsWith(':')) {
-        parametros.set(parte.slice(1), segmentos[i])   // ":id" vira parametros.get("id")
-        return true
-      }
-      return parte === segmentos[i]
-    })
-    if (casa) return { rota, parametros }
-  }
-  return null
+  const parametros = new URLSearchParams(query)
+  rota.url.replace(/^#\//, '').split('/').forEach((parte, i) => {
+    if (parte.startsWith(':')) parametros.set(parte.slice(1), segmentos[i])
+  })
+  return { rota, parametros }
 }
 
 async function renderizarPagina() {
