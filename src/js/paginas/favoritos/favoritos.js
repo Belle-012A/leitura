@@ -4,7 +4,7 @@ import { alternarFavorito, listarFavoritos } from '../../armazenamento/favoritos
 import { cabecalho } from '../../componentes/cabecalho/cabecalho.js'
 import { esqueleto } from '../../componentes/esqueleto/esqueleto.js'
 import { mostrarFalha } from '../../componentes/falha/falha.js'
-import { atualizarMarcador, marcador } from '../../componentes/marcador/marcador.js'
+import { marcador } from '../../componentes/marcador/marcador.js'
 import { vazio } from '../../componentes/vazio/vazio.js'
 import { escapar } from '../../util/formatos.js'
 import { saiuDaTela } from '../../util/tela.js'
@@ -17,7 +17,6 @@ function extrairId(chave) {
 }
 
 function textoContagem(total) {
-  if (total === 0) return 'Nenhum livro salvo neste aparelho.'
   if (total === 1) return '1 livro salvo neste aparelho.'
   return `${total} livros salvos neste aparelho.`
 }
@@ -48,7 +47,7 @@ function htmlCartao(livro) {
     </li>`
 }
 
-function renderizarFavoritos(app, topo, lista, endereco) {
+function renderizarFavoritos(app, topo, lista, endereco, parametros) {
   if (lista.length === 0) {
     app.innerHTML = `${topo}${vazio({
       icone: 'bookmark',
@@ -62,18 +61,17 @@ function renderizarFavoritos(app, topo, lista, endereco) {
   app.innerHTML = `
     ${topo}
     <section class="tela favoritos">
-      <p class="apoio" id="favoritos-contagem">${textoContagem(lista.length)}</p>
+      <p class="apoio">${textoContagem(lista.length)}</p>
       <ul class="lista">
         ${lista.map(htmlCartao).join('')}
       </ul>
     </section>`
 
-  adicionarEventos(app, topo, lista, endereco)
+  adicionarEventos(app, topo, lista, endereco, parametros)
 }
 
-function adicionarEventos(app, topo, lista, endereco) {
+function adicionarEventos(app, topo, lista, endereco, parametros) {
   const botoes = app.querySelectorAll('.marcador')
-  const contagem = document.getElementById('favoritos-contagem')
 
   for (const botao of botoes) {
     botao.addEventListener('click', async () => {
@@ -83,15 +81,15 @@ function adicionarEventos(app, topo, lista, endereco) {
 
       botao.disabled = true
       try {
-        const salvo = await alternarFavorito(livro)
+        await alternarFavorito(livro)
         if (saiuDaTela(endereco)) return
-        atualizarMarcador(botao, salvo, livro.titulo)
-        if (contagem) {
-          contagem.textContent = textoContagem(app.querySelectorAll('.marcador--ativo').length)
-        }
+        const atualizada = await listarFavoritos()
+        if (saiuDaTela(endereco)) return
+        renderizarFavoritos(app, topo, atualizada, endereco, parametros)
+        createIcons({ icons })
       } catch (erro) {
         if (saiuDaTela(endereco)) return
-        mostrarFalha(app, erro, () => favoritos(app), topo)
+        mostrarFalha(app, erro, () => favoritos(app, parametros), topo)
         createIcons({ icons })
       } finally {
         if (!saiuDaTela(endereco) && botao.isConnected) {
@@ -102,7 +100,7 @@ function adicionarEventos(app, topo, lista, endereco) {
   }
 }
 
-async function favoritos(app) {
+async function favoritos(app, parametros) {
   const topo = cabecalho({ titulo: 'Favoritos', voltar: '#/inicio' })
   const endereco = window.location.hash
 
@@ -113,13 +111,13 @@ async function favoritos(app) {
     lista = await listarFavoritos()
   } catch (erro) {
     if (saiuDaTela(endereco)) return
-    mostrarFalha(app, erro, () => favoritos(app), topo)
+    mostrarFalha(app, erro, () => favoritos(app, parametros), topo)
     return
   }
 
   if (saiuDaTela(endereco)) return
 
-  renderizarFavoritos(app, topo, lista, endereco)
+  renderizarFavoritos(app, topo, lista, endereco, parametros)
 }
 
 export default {
