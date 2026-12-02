@@ -1,11 +1,12 @@
 ﻿import './resultados.css'
 import { cabecalho } from '../../componentes/cabecalho/cabecalho.js'
 import { esqueleto } from '../../componentes/esqueleto/esqueleto.js'
-import { mostrarFalha } from '../../componentes/falha/falha.js'
+import { mostrarFalha, avisoDeCache, ligarNovaTentativa } from '../../componentes/falha/falha.js'
 import { vazio } from '../../componentes/vazio/vazio.js'
-import { buscarLivros } from '../../servicos/api.js'
+import { buscarLivros, falhaTemporaria } from '../../servicos/api.js'
 import { guardar, ler, quandoGuardou } from '../../servicos/cache.js'
-import { escapar, formatarHora } from '../../util/formatos.js'
+import { escapar } from '../../util/formatos.js'
+import { enderecoDaCapa } from '../../util/capas.js'
 import { saiuDaTela } from '../../util/tela.js'
 
 const compararTitulo = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare
@@ -20,16 +21,17 @@ function desenharVazio(app, topo, titulo, texto, aviso = '') {
     </section>`
 }
 
-function cartaoLivro(livro) {
+function cartaoLivro(livro, termo) {
   const titulo = escapar(livro.titulo.trim() || 'Título indisponível')
   const autores = livro.autores.filter(autor => autor.trim()).join(', ')
-  const capa = livro.capa
-    ? `<img class="resultados__imagem" src="${escapar(livro.capa)}" alt="" loading="lazy">`
+  const endereco = enderecoDaCapa(livro.capa)
+  const capa = endereco
+    ? `<img class="resultados__imagem" src="${endereco}" alt="" loading="lazy">`
     : ''
 
   return `
     <li>
-      <a class="cartao resultados__cartao" href="#/detalhe/${encodeURIComponent(livro.id)}">
+      <a class="cartao resultados__cartao" href="#/detalhe/${encodeURIComponent(livro.id)}?q=${encodeURIComponent(termo)}">
         <div class="resultados__capa" aria-hidden="true">
           <span>Sem capa</span>
           ${capa}
@@ -43,7 +45,7 @@ function cartaoLivro(livro) {
     </li>`
 }
 
-function adicionarEventos(app, livros) {
+function adicionarEventos(app, livros, termo) {
   const ordem = app.querySelector('.resultados__ordem')
   const lista = app.querySelector('.resultados__lista')
 
@@ -52,7 +54,7 @@ function adicionarEventos(app, livros) {
 
   function ordenarLista() {
     const comparador = ordem.value === 'ano' ? porAno : porTitulo
-    lista.innerHTML = [...livros].sort(comparador).map(cartaoLivro).join('')
+    lista.innerHTML = [...livros].sort(comparador).map(livro => cartaoLivro(livro, termo)).join('')
   }
 
   lista.addEventListener('error', evento => {
@@ -62,7 +64,7 @@ function adicionarEventos(app, livros) {
   ordenarLista()
 }
 
-function desenharResultados(app, topo, livros, aviso = '') {
+function desenharResultados(app, topo, livros, termo, aviso = '') {
   if (livros.length === 0) {
     desenharVazio(app, topo, 'Nenhum livro encontrado', 'Tente buscar outro assunto, título ou autor.', aviso)
     return
@@ -81,7 +83,7 @@ function desenharResultados(app, topo, livros, aviso = '') {
       </label>
       <ul class="lista resultados__lista"></ul>
     </section>`
-  adicionarEventos(app, livros)
+  adicionarEventos(app, livros, termo)
 }
 
 async function resultados(app, parametros) {
@@ -112,27 +114,24 @@ async function resultados(app, parametros) {
     livros = await buscarLivros(termo)
   } catch (erro) {
     if (saiuDaTela(endereco)) return
-    if (erro.semConexao) {
-      const estado = navigator.onLine ? 'Serviço de busca inacessível' : 'Sem internet'
+    const tentarDeNovo = () => resultados(app, parametros)
+    if (falhaTemporaria(erro)) {
       const guardados = ler(chave)
       if (guardados !== null) {
-        const quando = quandoGuardou(chave)
-        const texto = quando
-          ? `${estado} · dados de ${formatarHora(quando)}`
-          : `${estado} · dados guardados`
-        desenharResultados(app, topo, guardados, `<p class="aviso" role="status">${texto}</p>`)
+        const aviso = avisoDeCache(quandoGuardou(chave), !navigator.onLine)
+        desenharResultados(app, topo, guardados, termo, aviso)
+        ligarNovaTentativa(app, tentarDeNovo)
         return
       }
-      if (navigator.onLine) erro = new Error('Não foi possível conectar ao serviço de busca.')
     }
-    mostrarFalha(app, erro, () => resultados(app, parametros), topo)
+    mostrarFalha(app, erro, tentarDeNovo, topo)
     app.querySelector('.falha').classList.add('resultados__falha')
     return
   }
 
   if (saiuDaTela(endereco)) return
   guardar(chave, livros)
-  desenharResultados(app, topo, livros)
+  desenharResultados(app, topo, livros, termo)
 }
 
 export default {

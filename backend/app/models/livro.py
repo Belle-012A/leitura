@@ -10,6 +10,10 @@ from app.config import COVERS_URL
 PADRAO_CHAVE = re.compile(r'^/works/(OL\d+W)$')
 
 
+def capa_id_valido(valor):
+    return type(valor) is int and valor > 0
+
+
 class Livro:
     def __init__(self, chave, titulo, autores=None, ano=None, capa_id=None,
                  assuntos=None, descricao=''):
@@ -43,7 +47,7 @@ class Livro:
 
     def mostrar_capa(self):
         """Endereço da capa em tamanho médio, ou None quando não há capa."""
-        if not self._capa_id:
+        if not capa_id_valido(self._capa_id):
             return None
         return f'{COVERS_URL}/{self._capa_id}-M.jpg'
 
