@@ -36267,7 +36267,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/preferences/dist/esm/index.js
-var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-wzrplYRx.js").then((m) => new m.PreferencesWeb()), []) });
+var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-oMaIOUWj.js").then((m) => new m.PreferencesWeb()), []) });
 // src/js/armazenamento/favoritos.js
 var CHAVE_FAVORITOS = "oql-favoritos";
 function extrairId$1(chave) {
@@ -36724,6 +36724,7 @@ var naoEncontrada_default = {
 	pagina: naoEncontrada
 };
 // src/js/servicos/casco.js
+var CACHE = "oql-casco-v4";
 var CAMINHO_DO_SW = "/sw.js";
 function podeRegistrar() {
 	if (!("serviceWorker" in navigator)) return false;
@@ -36731,29 +36732,110 @@ function podeRegistrar() {
 	if (window.Capacitor?.isNativePlatform?.()) return false;
 	return true;
 }
-function urlsCarregadas() {
-	return [window.location.href.split("#")[0], ...performance.getEntriesByType("resource").map((entrada) => entrada.name)];
+function urlsFixas() {
+	const origem = window.location.origin;
+	return [
+		`${origem}/`,
+		`${origem}/index.html`,
+		`${origem}/js/main.js`,
+		`${origem}/js/servicos/casco.js`,
+		`${origem}/css/style.css`,
+		`${origem}/css/tokens.css`,
+		`${origem}/css/base.css`,
+		`${origem}/@vite/client`,
+		`${origem}/@vite/env`,
+		`${origem}/manifest.json`,
+		`${origem}/assets/icon/favicon.ico`,
+		`${origem}/assets/imgs/logo.png`
+	];
 }
-function enviarParaAquecer(registro) {
+function urlDeRede(bruto) {
+	try {
+		const url = new URL(bruto, window.location.origin);
+		if (url.searchParams.has("url") || url.searchParams.has("import")) url.search = "";
+		return url.href;
+	} catch {
+		return null;
+	}
+}
+function urlsCarregadas() {
+	const pagina = window.location.href.split("#")[0];
+	const recursos = performance.getEntriesByType("resource").map((entrada) => entrada.name);
+	const tags = [...document.querySelectorAll("script[src], link[href]")].map((el) => el.src || el.href);
+	return [
+		pagina,
+		...urlsFixas(),
+		...tags,
+		...recursos
+	].map(urlDeRede).filter(Boolean);
+}
+function chaveDoCasco(url) {
+	try {
+		const abs = new URL(url, window.location.origin);
+		if (abs.origin !== window.location.origin) return null;
+		if (abs.protocol !== "http:" && abs.protocol !== "https:") return null;
+		if (abs.port === "8000" || abs.pathname.startsWith("/api/")) return null;
+		return abs.origin + abs.pathname;
+	} catch {
+		return null;
+	}
+}
+async function guardarLista(urls) {
+	const cache = await caches.open(CACHE);
+	const vistos = /* @__PURE__ */ new Set();
+	await Promise.all(urls.map(async (bruto) => {
+		const rede = urlDeRede(bruto);
+		const chave = chaveDoCasco(rede);
+		if (!chave || vistos.has(chave)) return;
+		vistos.add(chave);
+		try {
+			const caminho = new URL(rede).pathname;
+			const folhaGlobal = caminho.startsWith("/css/") && caminho.endsWith(".css");
+			const pedido = new Request(rede, {
+				cache: "reload",
+				credentials: "same-origin",
+				headers: folhaGlobal ? { Accept: "text/css" } : {}
+			});
+			const resposta = await cache.match(chave);
+			if (resposta && folhaGlobal) {
+				if ((resposta.headers.get("content-type") || "").includes("javascript")) await cache.delete(chave);
+			}
+			await cache.add(pedido);
+		} catch {}
+	}));
+}
+function enviarParaAquecer(registro, urls) {
 	const alvo = registro.active;
 	if (!alvo) return;
-	alvo.postMessage({
-		tipo: "aquecer",
-		urls: urlsCarregadas()
-	});
+	try {
+		const canal = new MessageChannel();
+		alvo.postMessage({
+			tipo: "aquecer",
+			urls
+		}, [canal.port2]);
+	} catch {
+		alvo.postMessage({
+			tipo: "aquecer",
+			urls
+		});
+	}
 }
 async function registrarCasco() {
 	if (!podeRegistrar()) return;
+	const noCliente = guardarLista(urlsCarregadas());
 	try {
 		const registro = await navigator.serviceWorker.register(CAMINHO_DO_SW);
 		await navigator.serviceWorker.ready;
-		enviarParaAquecer(registro);
+		enviarParaAquecer(registro, urlsCarregadas());
 	} catch {}
+	await noCliente;
 }
 function aquecerCasco() {
 	if (!podeRegistrar()) return;
+	const urls = urlsCarregadas();
+	guardarLista(urls).catch(() => {});
 	navigator.serviceWorker.getRegistration(CAMINHO_DO_SW).then((registro) => {
-		if (registro) enviarParaAquecer(registro);
+		if (registro) enviarParaAquecer(registro, urls);
 	}).catch(() => {});
 }
 // src/js/main.js

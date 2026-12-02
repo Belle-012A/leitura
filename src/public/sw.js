@@ -1,14 +1,29 @@
-// Casco do app (service worker).
-// Guarda index.html, CSS e JS para o F5 sem internet não cair no dinossauro
-// do Chrome (ERR_INTERNET_DISCONNECTED). Os LIVROS continuam em cache.js
-// (localStorage oql-cache:livro:*). Este arquivo NÃO fala com a Open Library.
+// Casco do app (service worker) para o npm run dev e o dist.
+// Guarda HTML, CSS, JS (grafo do Vite: /js/main.js, /@vite/client, /css/…)
+// para o F5 sem internet não cair no dinossauro nem em página em branco.
+// Os LIVROS continuam em cache.js (localStorage). Este arquivo NÃO é a API.
 //
-// Online: tenta a rede primeiro, para o app não ficar preso em JS velho.
-// Offline: responde com o que estiver no Cache Storage.
-// Pedidos da API (porta 8000 ou /api/) passam direto: o api.js precisa
-// falhar com semConexao para o Detalhe mostrar o aviso e o cache.
+// Pedido da página (aquecer): o worker guarda a lista mesmo se um URL falhar.
+// Offline: devolve o casco pelo pathname (ignora ?v= do Vite). O fetch que
+// falha no Network (duplicata do sw.js) é ignorado quando o casco já tem o arquivo.
+// Pedidos da API passam direto: o api.js precisa falhar com semConexao.
 
-const CACHE = 'oql-casco-v1'
+const CACHE = 'oql-casco-v4'
+
+const ESSENCIAIS = [
+  './',
+  './index.html',
+  './js/main.js',
+  './js/servicos/casco.js',
+  './css/style.css',
+  './css/tokens.css',
+  './css/base.css',
+  './@vite/client',
+  './@vite/env',
+  './manifest.json',
+  './assets/icon/favicon.ico',
+  './assets/imgs/logo.png',
+]
 
 function ePedidoDaApi(url) {
   return url.port === '8000' || url.pathname.startsWith('/api/')
@@ -18,69 +33,147 @@ function eNavegacao(pedido) {
   return pedido.mode === 'navigate' || pedido.destination === 'document'
 }
 
-async function guardarNoCasco(cache, pedido, resposta) {
-  if (!resposta || !resposta.ok || resposta.type === 'opaque') return
+function chaveDoCasco(pedidoOuUrl) {
+  const url = new URL(
+    typeof pedidoOuUrl === 'string' ? pedidoOuUrl : pedidoOuUrl.url,
+    self.location.origin,
+  )
+  return url.origin + url.pathname
+}
+
+function tipoDaResposta(resposta) {
+  return resposta.headers.get('content-type') || ''
+}
+
+function eRespostaValida(pedidoOuUrl, resposta) {
+  const caminho = new URL(
+    typeof pedidoOuUrl === 'string' ? pedidoOuUrl : pedidoOuUrl.url,
+    self.location.origin,
+  ).pathname
+  const tipo = tipoDaResposta(resposta)
+  if (caminho.endsWith('.js') && tipo.includes('text/html')) return false
+  if (caminho.startsWith('/css/') && caminho.endsWith('.css') && tipo.includes('javascript')) {
+    return false
+  }
+  return true
+}
+
+async function guardarNoCasco(cache, pedidoOuUrl, resposta) {
+  if (!resposta || resposta.type === 'opaque') return
+  if (!resposta.ok && resposta.status !== 0) return
+  if (!eRespostaValida(pedidoOuUrl, resposta)) return
+  const chave = chaveDoCasco(pedidoOuUrl)
   try {
-    await cache.put(pedido, resposta.clone())
+    const corpo = await resposta.clone().blob()
+    const headers = new Headers(resposta.headers)
+    headers.delete('vary')
+    await cache.put(chave, new Response(corpo, {
+      status: resposta.status,
+      statusText: resposta.statusText,
+      headers,
+    }))
   } catch {
-    // resposta parcial ou header incompatível: o casco segue com o resto
+    // um arquivo falhou: os outros ainda entram
   }
 }
 
-async function paginaDoCasco(cache) {
-  const candidatos = ['./index.html', './', self.registration.scope]
-  for (const url of candidatos) {
-    const guardado = await cache.match(url, { ignoreSearch: true })
-    if (guardado) return guardado
-  }
-  return null
-}
-
-async function redePrimeiro(pedido) {
-  const cache = await caches.open(CACHE)
-  try {
-    const resposta = await fetch(pedido)
-    await guardarNoCasco(cache, pedido, resposta)
-    return resposta
-  } catch (erro) {
-    const guardado = await cache.match(pedido, { ignoreSearch: true })
-    if (guardado) return guardado
-    if (eNavegacao(pedido)) {
-      const pagina = await paginaDoCasco(cache)
-      if (pagina) return pagina
+async function acharNoCasco(cache, pedido) {
+  const chave = chaveDoCasco(pedido)
+  const direto = await cache.match(chave)
+  if (direto) return direto
+  const comBusca = await cache.match(pedido, { ignoreSearch: true })
+  if (comBusca) return comBusca
+  const url = new URL(typeof pedido === 'string' ? pedido : pedido.url, self.location.origin)
+  const reqs = await cache.keys()
+  const irmao = reqs.find(r => {
+    try {
+      const u = new URL(r.url)
+      return u.origin === url.origin && u.pathname === url.pathname
+    } catch {
+      return false
     }
-    throw erro
+  })
+  return irmao ? cache.match(irmao) : null
+}
+
+function urlDeRede(bruto) {
+  const url = new URL(bruto, self.location.origin)
+  if (url.searchParams.has('url') || url.searchParams.has('import')) {
+    url.search = ''
+  }
+  return url.href
+}
+
+async function puxarEGuardar(cache, url) {
+  try {
+    const rede = urlDeRede(url)
+    const caminho = new URL(rede, self.location.origin).pathname
+    const folhaGlobal = caminho.startsWith('/css/') && caminho.endsWith('.css')
+    const resposta = await fetch(rede, {
+      cache: 'reload',
+      credentials: 'same-origin',
+      headers: folhaGlobal ? { Accept: 'text/css' } : {},
+    })
+    await guardarNoCasco(cache, rede, resposta)
+  } catch {
+    // 404 ou offline: ignora (ex.: /src/js/main.js no Vite com root em src/)
   }
 }
 
 async function preencherCasco() {
   const cache = await caches.open(CACHE)
-  const candidatos = ['./', './index.html', './manifest.json']
-  for (const url of candidatos) {
-    try {
-      const resposta = await fetch(url, { cache: 'reload' })
-      if (resposta.ok) await cache.put(url, resposta)
-    } catch {
-      // um arquivo falhou: os outros ainda entram
-    }
-  }
+  await Promise.all(ESSENCIAIS.map(url => puxarEGuardar(cache, url)))
 }
 
 async function aquecer(urls) {
   if (!Array.isArray(urls)) return
   const cache = await caches.open(CACHE)
   const origem = self.location.origin
-  for (const bruto of urls) {
+  await Promise.all(urls.map(async bruto => {
     try {
       const url = new URL(bruto, origem)
-      if (url.origin !== origem) continue
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
-      if (ePedidoDaApi(url)) continue
-      const resposta = await fetch(url.href, { credentials: 'same-origin' })
-      await guardarNoCasco(cache, url.href, resposta)
+      if (url.origin !== origem) return
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return
+      if (ePedidoDaApi(url)) return
+      await puxarEGuardar(cache, url.href)
     } catch {
       // um módulo falhou: o F5 ainda pode subir com os que entraram
     }
+  }))
+}
+
+function forcarRede(pedido) {
+  return pedido.cache === 'reload' || pedido.cache === 'no-store'
+}
+
+function eFolhaGlobal(pedido) {
+  const caminho = new URL(pedido.url, self.location.origin).pathname
+  return caminho.startsWith('/css/') && caminho.endsWith('.css')
+}
+
+async function responder(pedido) {
+  const cache = await caches.open(CACHE)
+  const guardado = await acharNoCasco(cache, pedido)
+  const guardadoServe = guardado && (
+    !eFolhaGlobal(pedido)
+    || !tipoDaResposta(guardado).includes('javascript')
+  )
+  // Cache primeiro: no Offline o fetch do sw.js falharia (duplicata 200+fail)
+  // e a página ficaria branca. cache:'reload' (aquecer) vai à rede.
+  if (guardadoServe && !forcarRede(pedido)) return guardado
+
+  try {
+    const resposta = await fetch(pedido)
+    await guardarNoCasco(cache, pedido, resposta)
+    return resposta
+  } catch {
+    if (guardadoServe) return guardado
+    if (eNavegacao(pedido)) {
+      const pagina = await acharNoCasco(cache, './index.html')
+        || await acharNoCasco(cache, './')
+      if (pagina) return pagina
+    }
+    return Response.error()
   }
 }
 
@@ -100,7 +193,10 @@ self.addEventListener('activate', evento => {
 
 self.addEventListener('message', evento => {
   if (evento.data?.tipo !== 'aquecer') return
-  evento.waitUntil(aquecer(evento.data.urls))
+  const feito = aquecer(evento.data.urls)
+  evento.waitUntil(feito)
+  const porta = evento.ports && evento.ports[0]
+  if (porta) feito.finally(() => porta.postMessage({ tipo: 'aquecido' }))
 })
 
 self.addEventListener('fetch', evento => {
@@ -108,5 +204,5 @@ self.addEventListener('fetch', evento => {
   const url = new URL(evento.request.url)
   if (url.origin !== self.location.origin) return
   if (ePedidoDaApi(url)) return
-  evento.respondWith(redePrimeiro(evento.request))
+  evento.respondWith(responder(evento.request))
 })

@@ -140,11 +140,13 @@ O Vite mostra o endereço (normalmente `http://localhost:5173`). Abra no navegad
 
 Para testar "sem internet" **com F5** (o Detalhe tem de sobreviver ao recarregar):
 
-1. Abra um livro **com internet** (ex.: Dom Casmurro em `#/detalhe/OL1003040W`) e espere a ficha aparecer. Isso grava `oql-cache:livro:*` no localStorage e o service worker (`/sw.js`) guarda o HTML e o JavaScript.
+1. Abra um livro **com internet** (ex.: Dom Casmurro em `#/detalhe/OL1003040W`) e espere a ficha aparecer. Isso grava `oql-cache:livro:*` no localStorage. O service worker (`/sw.js`) e o `casco.js` guardam o HTML **e** o grafo do Vite (`/@vite/client`, `/js/main.js`, `/css/style.css`, módulos em `/js/…`). Sem esses arquivos no casco, o F5 no `npm run dev` deixa a página em branco.
 2. Ferramentas do desenvolvedor → Network → **Offline**. (O modo avião do sistema também vale, se o casco já tiver sido guardado numa visita com rede.)
 3. Aperte **F5** (recarregar normal). Não use Ctrl+Shift+R, e não marque "Bypass for network" em Application → Service Workers.
 
 O Chrome não mostra o dinossauro: o casco sobe do Cache Storage, o `api.js` falha com `semConexao`, e o Detalhe lê o localStorage, com o aviso "dados de 14h32". Só marcar Offline **sem** F5 também funciona (o JS já está na memória); a prova pede o F5.
+
+Se uma visita antiga deixou o worker pela metade (página em branco no F5), em Application → Service Workers use **Unregister**, recarregue **com internet** uma vez (para gravar `/js/main.js`, `/@vite/client` e `/css/style.css`) e só então ligue o Offline.
 
 ### 3. Gerar o build
 

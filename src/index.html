@@ -16,7 +16,12 @@
     <link rel="icon" type="image/x-icon" href="./assets/icon/favicon.ico" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="stylesheet" href="./css/style.css" />
-    <!-- /sw.js (src/public) guarda este HTML e os JS para o F5 sem internet -->
+    <!-- /sw.js guarda HTML/JS/CSS (grafo do Vite) para o F5 sem internet -->
+    <script>
+      if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+        navigator.serviceWorker.register('/sw.js').catch(function () {})
+      }
+    </script>
   </head>
   <body>
     <main id="app"></main>
