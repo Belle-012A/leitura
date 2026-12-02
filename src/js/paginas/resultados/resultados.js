@@ -9,6 +9,7 @@ import { escapar, formatarHora } from '../../util/formatos.js'
 import { saiuDaTela } from '../../util/tela.js'
 
 const compararTitulo = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare
+const chaveUltimaBusca = 'ultima-busca'
 
 function desenharVazio(app, topo, titulo, texto, aviso = '') {
   app.innerHTML = `
@@ -35,8 +36,8 @@ function cartaoLivro(livro) {
         </div>
         <div class="resultados__ficha">
           <h2 class="resultados__titulo">${titulo}</h2>
-          <p class="apoio">${escapar(autores || 'Autoria indisponível')}</p>
-          <p class="apoio">${escapar(livro.ano ?? 'Ano indisponível')}</p>
+          <p class="apoio resultados__autor">${escapar(autores || 'Autoria indisponível')}</p>
+          <p class="apoio resultados__ano">${escapar(livro.ano ?? 'Ano indisponível')}</p>
         </div>
       </a>
     </li>`
@@ -72,7 +73,7 @@ function desenharResultados(app, topo, livros, aviso = '') {
     <section class="tela resultados">
       ${aviso}
       <label class="resultados__controle">
-        Ordenar por
+        <span>Ordenar por</span>
         <select class="resultados__ordem">
           <option value="titulo">Título (A–Z)</option>
           <option value="ano">Ano (mais recente primeiro)</option>
@@ -84,6 +85,14 @@ function desenharResultados(app, topo, livros, aviso = '') {
 }
 
 async function resultados(app, parametros) {
+  if (!parametros.has('q')) {
+    const ultimaBusca = ler(chaveUltimaBusca)
+    if (typeof ultimaBusca === 'string' && ultimaBusca.trim()) {
+      window.location.replace(`#/resultados?q=${encodeURIComponent(ultimaBusca)}`)
+      return
+    }
+  }
+
   const termo = (parametros.get('q') || '').trim()
   const titulo = termo ? `Resultados para “${escapar(termo)}”` : 'Resultados'
   const topo = cabecalho({ titulo, voltar: '#/inicio' })
@@ -95,7 +104,8 @@ async function resultados(app, parametros) {
 
   const endereco = window.location.hash
   const chave = `busca:${termo}`
-  app.innerHTML = `${topo}<section class="tela resultados">${esqueleto()}</section>`
+  guardar(chaveUltimaBusca, termo)
+  app.innerHTML = `${topo}<section class="tela resultados resultados--carregando">${esqueleto()}</section>`
 
   let livros
   try {
@@ -103,17 +113,20 @@ async function resultados(app, parametros) {
   } catch (erro) {
     if (saiuDaTela(endereco)) return
     if (erro.semConexao) {
+      const estado = navigator.onLine ? 'Serviço de busca inacessível' : 'Sem internet'
       const guardados = ler(chave)
       if (guardados !== null) {
         const quando = quandoGuardou(chave)
         const texto = quando
-          ? `Sem internet · dados de ${formatarHora(quando)}`
-          : 'Sem internet · dados guardados'
+          ? `${estado} · dados de ${formatarHora(quando)}`
+          : `${estado} · dados guardados`
         desenharResultados(app, topo, guardados, `<p class="aviso" role="status">${texto}</p>`)
         return
       }
+      if (navigator.onLine) erro = new Error('Não foi possível conectar ao serviço de busca.')
     }
     mostrarFalha(app, erro, () => resultados(app, parametros), topo)
+    app.querySelector('.falha').classList.add('resultados__falha')
     return
   }
 

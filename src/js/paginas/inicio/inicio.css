@@ -1,44 +1,131 @@
 /* Início: a pergunta do app domina a tela. Tudo em Flexbox, sem largura fixa. */
 .inicio {
-  min-height: calc(100dvh - 64px);
-  gap: 24px;
+  gap: var(--espaco-5);
+  padding-top: var(--espaco-4);
 }
 
 .inicio__marca {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--cor-primaria);
-  font-size: 1rem;
+  color: var(--cor-dourado);
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
 }
 
 .inicio__chamada {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--espaco-2);
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 1px solid var(--cor-dourado-borda);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 30%, var(--cor-dourado-claro), transparent 58%),
+    var(--cor-marfim);
+  box-shadow: var(--sombra-flutuante);
+  text-align: center;
+}
+
+.inicio__ilustracao {
+  position: relative;
+  align-self: center;
+  inline-size: 70%;
+  max-inline-size: 15rem;
+  aspect-ratio: 2 / 1;
+  color: var(--cor-dourado);
+}
+
+.inicio__livro {
+  position: absolute;
+  inset: 30% 16% 13%;
+  border-radius: 14% 14% 8% 8%;
+  background: var(--cor-primaria);
+  box-shadow: var(--sombra-flutuante);
+}
+
+.inicio__livro::after {
+  content: "";
+  position: absolute;
+  inset: 78% 45% -18% 51%;
+  background: var(--cor-destaque-hover);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+.inicio__pagina {
+  position: absolute;
+  inset-block: -8% 12%;
+  inline-size: 48%;
+  border: 1px solid var(--cor-dourado-borda);
+  background:
+    repeating-linear-gradient(to bottom, var(--cor-dourado-borda) 0 1px, transparent 1px 23%)
+      center 44% / 65% 46% no-repeat,
+    var(--cor-marfim);
+}
+
+.inicio__pagina--esquerda {
+  inset-inline-start: 2%;
+  border-radius: 15% 24% 0 10%;
+  transform: skewY(9deg);
+  transform-origin: bottom right;
+}
+
+.inicio__pagina--direita {
+  inset-inline-end: 2%;
+  border-radius: 24% 15% 10% 0;
+  transform: skewY(-9deg);
+  transform-origin: bottom left;
+}
+
+.inicio__estrela,
+.inicio__aspas {
+  position: absolute;
+  line-height: 1;
+}
+
+.inicio__estrela--esquerda {
+  inset: 20% auto auto 4%;
+  font-size: 1.2rem;
+}
+
+.inicio__estrela--direita {
+  inset: 33% 2% auto auto;
+  font-size: 0.85rem;
+}
+
+.inicio__estrela--alta {
+  inset: 0 28% auto auto;
+  font-size: 1.4rem;
+}
+
+.inicio__aspas {
+  inset: 0 auto auto 30%;
+  font: 700 1.65rem/1 var(--fonte-editorial);
 }
 
 .inicio__titulo {
-  font-size: 1.5rem;
-  line-height: 1.2;
+  font-family: var(--fonte-editorial);
+  font-size: clamp(2.05rem, 8.5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.08;
   letter-spacing: -0.02em;
+  color: var(--cor-primaria);
   overflow-wrap: anywhere;
 }
 
 .inicio__descricao {
+  align-self: center;
+  max-inline-size: 32ch;
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--cor-texto-mutado);
 }
 
-/* barra de busca: ícone à esquerda, botão de ação à direita */
 .inicio__form {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px 4px 14px;
-  border: 1px solid var(--cor-borda);
+  margin-top: var(--espaco-2);
+  padding: var(--espaco-1);
+  border: 1px solid var(--cor-dourado-borda);
   border-radius: var(--radius-lg);
   background: var(--cor-superficie);
   box-shadow: var(--sombra-card);
@@ -55,18 +142,17 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--cor-texto-mutado);
 }
 
 .inicio__campo input {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
+  padding-inline: var(--espaco-2);
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   color: var(--cor-texto);
 }
 
@@ -76,47 +162,80 @@
 
 .inicio__ir {
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
+  padding-inline: var(--espaco-3);
+  background: var(--cor-destaque-hover);
+  border-color: var(--cor-destaque-hover);
 }
 
-/* chips de assunto: quebram de linha quando faltar espaço */
+.inicio__ir:hover {
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+}
+
+.inicio__explorar .tela__subtitulo {
+  color: var(--cor-primaria);
+  font: 700 1.4rem/1.2 var(--fonte-editorial);
+  text-align: center;
+}
+
 .inicio__assuntos {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espaco-2);
   list-style: none;
 }
 
+.inicio__assuntos > li {
+  display: flex;
+  flex: 1 1 calc(50% - var(--espaco-2));
+  min-inline-size: 0;
+}
+
 .inicio__assunto {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
   align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
+  gap: var(--espaco-2);
+  min-inline-size: 0;
+  min-height: 48px;
+  padding: var(--espaco-2) var(--espaco-3);
   border: 1px solid var(--cor-borda);
-  border-radius: 999px;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
+  border-radius: var(--radius-md);
+  background: var(--fundo-assunto, var(--cor-badge-fundo));
+  color: var(--cor-badge-texto);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 700;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
+.inicio__assunto svg.lucide {
+  width: 17%;
+  max-inline-size: 1.4rem;
+  height: auto;
+}
+
+.inicio__assunto--rosa { --fundo-assunto: var(--cor-tema-rosa); }
+.inicio__assunto--lilas { --fundo-assunto: var(--cor-tema-lilas); }
+.inicio__assunto--dourado { --fundo-assunto: var(--cor-dourado-claro); }
+.inicio__assunto--verde { --fundo-assunto: var(--cor-tema-verde); }
+.inicio__assunto--azul { --fundo-assunto: var(--cor-tema-azul); }
+.inicio__assunto--terracota { --fundo-assunto: var(--cor-tema-terracota); }
+
 .inicio__assunto:hover {
-  border-color: var(--cor-destaque);
-  background: var(--cor-destaque-fundo);
+  border-color: var(--cor-dourado);
+  box-shadow: var(--sombra-card);
 }
 
 .inicio__rodape {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
+  justify-content: center;
+  gap: var(--espaco-1);
+  padding-top: var(--espaco-2);
   border-top: 1px solid var(--cor-borda);
   color: var(--cor-texto-mutado);
   font-size: 0.8125rem;
+  text-align: center;
 }

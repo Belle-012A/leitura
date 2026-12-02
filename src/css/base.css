@@ -31,7 +31,7 @@ body {
 body {
   border-left: 1px solid var(--cor-borda);
   border-right: 1px solid var(--cor-borda);
-  box-shadow: 0 0 24px rgba(60, 42, 33, 0.08);
+  box-shadow: var(--sombra-app);
 }
 
 button,
@@ -150,7 +150,7 @@ svg.lucide {
 .botao--destaque {
   background: var(--cor-destaque);
   border-color: var(--cor-destaque);
-  color: #fff;
+  color: var(--cor-sobre-destaque);
 }
 
 .botao--destaque:hover {
