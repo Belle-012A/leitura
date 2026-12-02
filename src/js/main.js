@@ -2,6 +2,7 @@ import { createIcons, icons } from 'lucide'
 import { mapaderotas } from './rotas/rotas.js'
 import { navbar } from './navbar/navbar.js'
 import naoEncontrada from './paginas/naoEncontrada/naoEncontrada.js'
+import { aquecerCasco, registrarCasco } from './servicos/casco.js'
 
 const app = document.getElementById('app')
 
@@ -48,6 +49,7 @@ async function renderizarPagina() {
 }
 
 window.addEventListener('hashchange', () => {
-  renderizarPagina()
+  renderizarPagina().finally(aquecerCasco)
 })
-renderizarPagina()
+registrarCasco()
+renderizarPagina().finally(aquecerCasco)

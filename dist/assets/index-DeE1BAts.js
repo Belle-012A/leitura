@@ -36267,7 +36267,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/preferences/dist/esm/index.js
-var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-DRCBA11n.js").then((m) => new m.PreferencesWeb()), []) });
+var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-wzrplYRx.js").then((m) => new m.PreferencesWeb()), []) });
 // src/js/armazenamento/favoritos.js
 var CHAVE_FAVORITOS = "oql-favoritos";
 function extrairId$1(chave) {
@@ -36723,6 +36723,39 @@ var naoEncontrada_default = {
 	icon: "map-pin-off",
 	pagina: naoEncontrada
 };
+// src/js/servicos/casco.js
+var CAMINHO_DO_SW = "/sw.js";
+function podeRegistrar() {
+	if (!("serviceWorker" in navigator)) return false;
+	if (!window.location.protocol.startsWith("http")) return false;
+	if (window.Capacitor?.isNativePlatform?.()) return false;
+	return true;
+}
+function urlsCarregadas() {
+	return [window.location.href.split("#")[0], ...performance.getEntriesByType("resource").map((entrada) => entrada.name)];
+}
+function enviarParaAquecer(registro) {
+	const alvo = registro.active;
+	if (!alvo) return;
+	alvo.postMessage({
+		tipo: "aquecer",
+		urls: urlsCarregadas()
+	});
+}
+async function registrarCasco() {
+	if (!podeRegistrar()) return;
+	try {
+		const registro = await navigator.serviceWorker.register(CAMINHO_DO_SW);
+		await navigator.serviceWorker.ready;
+		enviarParaAquecer(registro);
+	} catch {}
+}
+function aquecerCasco() {
+	if (!podeRegistrar()) return;
+	navigator.serviceWorker.getRegistration(CAMINHO_DO_SW).then((registro) => {
+		if (registro) enviarParaAquecer(registro);
+	}).catch(() => {});
+}
 // src/js/main.js
 var app = document.getElementById("app");
 function encontrarPagina(hash) {
@@ -36758,7 +36791,8 @@ async function renderizarPagina() {
 	createIcons({ icons: iconsAndAliases_exports });
 }
 window.addEventListener("hashchange", () => {
-	renderizarPagina();
+	renderizarPagina().finally(aquecerCasco);
 });
-renderizarPagina();
+registrarCasco();
+renderizarPagina().finally(aquecerCasco);
 export { WebPlugin as t };

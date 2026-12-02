@@ -68,6 +68,7 @@ o-que-devo-ler/
 └── src/
     ├── index.html               uma página só, com #app e o menu
     ├── manifest.json
+    ├── public/sw.js             casco offline: HTML/JS/CSS para o F5 sem internet
     ├── assets/                  favicon e logo
     ├── css/
     │   ├── tokens.css           cores, tipos, espaços e raios (estilo do Troca de Livros)
@@ -78,8 +79,9 @@ o-que-devo-ler/
         ├── rotas/rotas.js       a lista única de telas
         ├── navbar/              o menu, gerado a partir da lista de rotas
         ├── servicos/
-        │   ├── api.js           o único arquivo com fetch; contrato dos livros
-        │   └── cache.js         guarda e devolve a última resposta
+        │   ├── api.js           o único arquivo com fetch da API; contrato dos livros
+        │   ├── cache.js         guarda e devolve a última resposta
+        │   └── casco.js         registra o service worker do casco (não é a API)
         ├── armazenamento/
         │   └── favoritos.js     favoritos com Preferences (recurso nativo)
         ├── componentes/         cabecalho, esqueleto, estado, vazio, falha
@@ -136,7 +138,13 @@ npm run dev
 
 O Vite mostra o endereço (normalmente `http://localhost:5173`). Abra no navegador. Para testar a tela a 360 px, use as ferramentas de desenvolvedor do navegador (modo de dispositivo).
 
-Para testar "sem internet", abra as ferramentas de desenvolvedor, vá em Network e marque **Offline**.
+Para testar "sem internet" **com F5** (o Detalhe tem de sobreviver ao recarregar):
+
+1. Abra um livro **com internet** (ex.: Dom Casmurro em `#/detalhe/OL1003040W`) e espere a ficha aparecer. Isso grava `oql-cache:livro:*` no localStorage e o service worker (`/sw.js`) guarda o HTML e o JavaScript.
+2. Ferramentas do desenvolvedor → Network → **Offline**. (O modo avião do sistema também vale, se o casco já tiver sido guardado numa visita com rede.)
+3. Aperte **F5** (recarregar normal). Não use Ctrl+Shift+R, e não marque "Bypass for network" em Application → Service Workers.
+
+O Chrome não mostra o dinossauro: o casco sobe do Cache Storage, o `api.js` falha com `semConexao`, e o Detalhe lê o localStorage, com o aviso "dados de 14h32". Só marcar Offline **sem** F5 também funciona (o JS já está na memória); a prova pede o F5.
 
 ### 3. Gerar o build
 
