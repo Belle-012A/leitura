@@ -14,6 +14,7 @@ function avisoDeCache(quando, semInternet) {
 
 function ligarNovaTentativa(app, tentarDeNovo) {
   const botao = app.querySelector('#btn-tentar, [data-tentar-cache]')
+  if (!botao) return
   botao.addEventListener('click', async () => {
     botao.disabled = true
     const carregando = tentarDeNovo()

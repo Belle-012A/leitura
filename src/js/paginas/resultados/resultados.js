@@ -1,4 +1,4 @@
-﻿import './resultados.css'
+import './resultados.css'
 import { cabecalho } from '../../componentes/cabecalho/cabecalho.js'
 import { esqueleto } from '../../componentes/esqueleto/esqueleto.js'
 import { mostrarFalha, avisoDeCache, ligarNovaTentativa } from '../../componentes/falha/falha.js'

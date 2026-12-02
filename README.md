@@ -171,7 +171,7 @@ No Android Studio, aperte **Run** com o emulador ou o aparelho escolhido.
 |---|---|---|
 | A pasta `o-que-devo-ler` inteira | **VS Code** | Editar o código, rodar `npm run dev` e `npm run build` |
 | A pasta `o-que-devo-ler/android` (só depois do `npx cap add android`) | **Android Studio** | Rodar no emulador ou no aparelho |
-| `Documento-Prova-Final.docx` (fica uma pasta acima) | **Word** ou Google Docs | Preencher o documento |
+| `docs/Documento-Prova-Final.docx` | **Word** ou Google Docs | Preencher o documento |
 
 Não abra a pasta `src/` sozinha no Android Studio, nem a pasta do projeto inteiro. O Android Studio precisa da pasta `android/`.
 
@@ -247,7 +247,7 @@ Na raiz do projeto (`o-que-devo-ler`):
 ```bash
 cd backend
 python -m venv .venv
-.venvScriptspip install -r requirements.txt     # Windows
+.venv\Scripts\pip install -r requirements.txt     # Windows
 # .venv/bin/pip install -r requirements.txt         # Linux e macOS
 cd ..
 ```

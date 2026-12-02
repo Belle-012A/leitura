@@ -7,6 +7,7 @@ import { mostrarFalha } from '../../componentes/falha/falha.js'
 import { marcador } from '../../componentes/marcador/marcador.js'
 import { vazio } from '../../componentes/vazio/vazio.js'
 import { escapar } from '../../util/formatos.js'
+import { enderecoDaCapa } from '../../util/capas.js'
 import { saiuDaTela } from '../../util/tela.js'
 
 // Tela 4 · Favoritos: os livros que a pessoa salvou, guardados no aparelho.
@@ -29,8 +30,9 @@ function htmlCartao(livro) {
   const ano = livro.ano
     ? `<p class="favoritos__meta">Publicado em ${escapar(livro.ano)}</p>`
     : ''
-  const capa = livro.capa
-    ? `<img src="${escapar(livro.capa)}" alt="Capa de ${escapar(livro.titulo)}">`
+  const endereco = enderecoDaCapa(livro.capa)
+  const capa = endereco
+    ? `<img src="${endereco}" alt="Capa de ${escapar(livro.titulo)}">`
     : `<div class="favoritos__sem-capa" aria-hidden="true"><i data-lucide="book"></i></div>`
 
   return `
@@ -71,6 +73,16 @@ function renderizarFavoritos(app, topo, lista, endereco, parametros) {
 }
 
 function adicionarEventos(app, topo, lista, endereco, parametros) {
+  app.querySelector('.lista')?.addEventListener('error', evento => {
+    if (!evento.target.matches('.favoritos__capa img')) return
+    const placeholder = document.createElement('div')
+    placeholder.className = 'favoritos__sem-capa'
+    placeholder.setAttribute('aria-hidden', 'true')
+    placeholder.innerHTML = '<i data-lucide="book"></i>'
+    evento.target.replaceWith(placeholder)
+    createIcons({ icons })
+  }, true)
+
   const botoes = app.querySelectorAll('.marcador')
 
   for (const botao of botoes) {

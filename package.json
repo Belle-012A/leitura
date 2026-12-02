@@ -14,8 +14,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "android:sync": "vite build && npx cap sync android",
-    "api:dev": "backend\\.venv\\Scripts\\python.exe -m uvicorn main:app --app-dir backend --reload --port 8000",
-    "api:test": "backend\\.venv\\Scripts\\python.exe backend\\verificar.py && backend\\.venv\\Scripts\\python.exe backend\\testar_rotas.py"
+    "api:dev": "node scripts/com-python.mjs -m uvicorn main:app --app-dir backend --reload --port 8000",
+    "api:test": "node scripts/com-python.mjs backend/verificar.py && node scripts/com-python.mjs backend/testar_rotas.py"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",

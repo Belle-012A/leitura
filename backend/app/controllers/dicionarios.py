@@ -31,7 +31,7 @@ def livro_da_busca(doc):
             titulo=doc.get('title') or '',
             autores=doc.get('author_name') or [],
             ano=doc.get('first_publish_year'),
-            capa_id=doc.get('cover_i'),
+            capa_id=doc.get('cover_i') if capa_id_valido(doc.get('cover_i')) else None,
             assuntos=doc.get('subject') or [],
         )
     except ValueError:
