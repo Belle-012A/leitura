@@ -52,4 +52,21 @@ function quandoGuardou(chave) {
   return pacote ? new Date(pacote.quando) : null
 }
 
-export { guardar, ler, quandoGuardou }
+function ultimaAtualizacao() {
+  let maisRecente = null
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chaveLocalAtual = localStorage.key(i)
+      if (!chaveLocalAtual || !chaveLocalAtual.startsWith(PREFIXO)) continue
+      const pacote = lerPacote(chaveLocalAtual.slice(PREFIXO.length))
+      if (pacote && (maisRecente === null || pacote.quando > maisRecente)) {
+        maisRecente = pacote.quando
+      }
+    }
+  } catch {
+    return null
+  }
+  return maisRecente === null ? null : new Date(maisRecente)
+}
+
+export { guardar, ler, quandoGuardou, ultimaAtualizacao }

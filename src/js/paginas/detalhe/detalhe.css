@@ -73,3 +73,7 @@
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+
+.topo__acoes .marcador {
+  margin-right: -8px;
+}

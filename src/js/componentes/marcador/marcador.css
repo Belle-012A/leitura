@@ -1,0 +1,31 @@
+.marcador {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-texto-mutado);
+}
+
+.marcador:hover {
+  background: var(--cor-badge-fundo);
+  color: var(--cor-primaria);
+}
+
+.marcador--ativo {
+  color: var(--cor-destaque);
+  background: var(--cor-destaque-fundo);
+}
+
+.marcador--ativo:hover {
+  color: var(--cor-destaque-hover);
+  background: var(--cor-destaque-fundo);
+}
+
+.marcador--ativo svg.lucide {
+  fill: currentColor;
+}

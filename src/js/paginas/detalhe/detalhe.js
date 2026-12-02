@@ -1,18 +1,17 @@
 import './detalhe.css'
 import { buscarLivro } from '../../servicos/api.js'
 import { guardar, ler, quandoGuardou } from '../../servicos/cache.js'
+import { alternarFavorito, estaSalvo } from '../../armazenamento/favoritos.js'
 import { cabecalho } from '../../componentes/cabecalho/cabecalho.js'
 import { esqueleto } from '../../componentes/esqueleto/esqueleto.js'
 import { mostrarFalha } from '../../componentes/falha/falha.js'
+import { atualizarMarcador, marcador } from '../../componentes/marcador/marcador.js'
 import { vazio } from '../../componentes/vazio/vazio.js'
 import { escapar, formatarHora } from '../../util/formatos.js'
 import { saiuDaTela } from '../../util/tela.js'
 
 // Tela 3 · Detalhe: um livro escolhido, aberto pelo id na rota (#/detalhe/OL27448W).
 // Tem de funcionar depois de F5: o id vem do endereço, não de memória.
-//
-// TODO (integrante 3): botão de favorito no cabeçalho (acoes),
-// com alternarFavorito de armazenamento/favoritos.js.
 
 function chaveDoLivro(id) {
   return `livro:${id}`
@@ -73,8 +72,35 @@ function htmlDoLivro(livro, quando) {
     </section>`
 }
 
-function desenharLivro(app, topo, livro, quando) {
+function adicionarEventos(livro, endereco) {
+  const botao = document.getElementById('btn-favorito')
+  if (!botao) return
+
+  botao.addEventListener('click', async () => {
+    botao.disabled = true
+    try {
+      const salvo = await alternarFavorito(livro)
+      if (saiuDaTela(endereco)) return
+      atualizarMarcador(botao, salvo, livro.titulo)
+    } finally {
+      if (!saiuDaTela(endereco)) {
+        botao.disabled = false
+      }
+    }
+  })
+}
+
+async function desenharLivro(app, livro, quando, endereco) {
+  const salvo = await estaSalvo(livro.chave).catch(() => false)
+  if (saiuDaTela(endereco)) return
+
+  const topo = cabecalho({
+    titulo: 'Detalhe',
+    voltar: '#/resultados',
+    acoes: marcador({ salvo, titulo: livro.titulo, id: 'btn-favorito' }),
+  })
   app.innerHTML = `${topo}${htmlDoLivro(livro, quando)}`
+  adicionarEventos(livro, endereco)
 }
 
 function desenharVazio(app, topo, titulo, texto) {
@@ -107,7 +133,7 @@ async function detalhe(app, parametros) {
     if (erro.semConexao) {
       const guardado = ler(chave)
       if (guardado) {
-        desenharLivro(app, topo, guardado, quandoGuardou(chave))
+        await desenharLivro(app, guardado, quandoGuardou(chave), endereco)
         return
       }
     }
@@ -128,7 +154,7 @@ async function detalhe(app, parametros) {
   }
 
   guardar(chave, livro)
-  desenharLivro(app, topo, livro, null)
+  await desenharLivro(app, livro, null, endereco)
 }
 
 export default {

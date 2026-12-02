@@ -1,0 +1,68 @@
+/* Tela 4 · Favoritos: lista em Flexbox, sem largura/altura fixa em filhos flex. */
+.favoritos {
+  gap: 12px;
+}
+
+.favoritos__cartao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.favoritos__link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.favoritos__capa {
+  flex: 0 1 56px;
+  min-width: 48px;
+}
+
+.favoritos__capa img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background: var(--cor-badge-fundo);
+}
+
+.favoritos__sem-capa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  border-radius: var(--radius-sm);
+  background: var(--cor-badge-fundo);
+  color: var(--cor-texto-mutado);
+}
+
+.favoritos__info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.favoritos__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.favoritos__meta {
+  font-size: 0.8125rem;
+  color: var(--cor-texto-mutado);
+  overflow-wrap: anywhere;
+}
+
+.favoritos__cartao .marcador {
+  margin-right: -4px;
+}

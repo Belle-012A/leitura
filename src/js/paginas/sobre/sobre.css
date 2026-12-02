@@ -1,0 +1,29 @@
+/* Tela 5 · Sobre: cartões em Flexbox, só com tokens de tokens.css. */
+.sobre {
+  gap: 12px;
+}
+
+.sobre__cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sobre__texto {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sobre__atualizacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cor-texto-mutado);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.sobre__link {
+  align-self: flex-start;
+  margin-top: 4px;
+}
