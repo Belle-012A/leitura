@@ -18,6 +18,7 @@
     "api:test": "backend\\.venv\\Scripts\\python.exe backend\\verificar.py && backend\\.venv\\Scripts\\python.exe backend\\testar_rotas.py"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/preferences": "^8.0.1",
     "lucide": "^1.80.0"
