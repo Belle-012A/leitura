@@ -135,7 +135,7 @@ function desenharVazio(app, topo, titulo, texto) {
   })}`
 }
 
-async function detalhe(app, parametros) {
+async function detalhe(app, parametros, { silencioso = false } = {}) {
   const id = parametros.get('id')
   const termo = parametros.get('q')?.trim()
   const voltar = termo ? `#/resultados?q=${encodeURIComponent(termo)}` : '#/resultados'
@@ -147,7 +147,9 @@ async function detalhe(app, parametros) {
     return
   }
 
-  app.innerHTML = `${topo}<section class="tela">${esqueleto(1)}</section>`
+  if (!silencioso) {
+    app.innerHTML = `${topo}<section class="tela">${esqueleto(1)}</section>`
+  }
 
   const busca = termo || ler('ultima-busca')
   const resultadosGuardados = busca ? ler(`busca:${busca}`) : null
@@ -160,7 +162,8 @@ async function detalhe(app, parametros) {
     livro = await buscarLivro(id)
   } catch (erro) {
     if (saiuDaTela(endereco)) return
-    const tentarDeNovo = () => detalhe(app, parametros)
+    if (silencioso) return
+    const tentarDeNovo = opcoes => detalhe(app, parametros, opcoes)
     if (falhaTemporaria(erro)) {
       const guardado = ler(chave)
       if (guardado) {

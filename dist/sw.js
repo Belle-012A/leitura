@@ -6,9 +6,10 @@
 // Pedido da página (aquecer): o worker guarda a lista mesmo se um URL falhar.
 // Offline: devolve o casco pelo pathname (ignora ?v= do Vite). O fetch que
 // falha no Network (duplicata do sw.js) é ignorado quando o casco já tem o arquivo.
-// Pedidos da API passam direto: o api.js precisa falhar com semConexao.
+// Pedidos da API e de fetch/XHR passam direto: o api.js precisa falar
+// com o backend. O casco só intercepta documento, script, estilo, etc.
 
-const CACHE = 'oql-casco-v4'
+const CACHE = 'oql-casco-v5'
 
 const ESSENCIAIS = [
   './',
@@ -26,7 +27,15 @@ const ESSENCIAIS = [
 ]
 
 function ePedidoDaApi(url) {
-  return url.port === '8000' || url.pathname.startsWith('/api/')
+  const porta = url.port || (url.protocol === 'https:' ? '443' : '80')
+  if (porta === '8000') return true
+  return url.pathname === '/api' || url.pathname.startsWith('/api/')
+}
+
+function eFetchOuXhr(pedido) {
+  const destino = pedido.destination
+  if (pedido.mode === 'navigate' || destino === 'document') return false
+  return !destino || destino === 'empty'
 }
 
 function eNavegacao(pedido) {
@@ -109,6 +118,10 @@ async function puxarEGuardar(cache, url) {
     const rede = urlDeRede(url)
     const caminho = new URL(rede, self.location.origin).pathname
     const folhaGlobal = caminho.startsWith('/css/') && caminho.endsWith('.css')
+    const existente = await acharNoCasco(cache, new Request(rede))
+    if (existente && eRespostaValida(rede, existente)) {
+      if (!(folhaGlobal && tipoDaResposta(existente).includes('javascript'))) return
+    }
     const resposta = await fetch(rede, {
       cache: 'reload',
       credentials: 'same-origin',
@@ -158,9 +171,10 @@ async function responder(pedido) {
     !eFolhaGlobal(pedido)
     || !tipoDaResposta(guardado).includes('javascript')
   )
-  // Cache primeiro: no Offline o fetch do sw.js falharia (duplicata 200+fail)
-  // e a página ficaria branca. cache:'reload' (aquecer) vai à rede.
-  if (guardadoServe && !forcarRede(pedido)) return guardado
+  const offline = self.navigator.onLine === false
+  // Offline: cache primeiro para o F5 no DevTools não falhar o documento.
+  // Online: vai à rede; se a rede falhar, usa o casco (não a API).
+  if (guardadoServe && offline && !forcarRede(pedido)) return guardado
 
   try {
     const resposta = await fetch(pedido)
@@ -204,5 +218,6 @@ self.addEventListener('fetch', evento => {
   const url = new URL(evento.request.url)
   if (url.origin !== self.location.origin) return
   if (ePedidoDaApi(url)) return
+  if (eFetchOuXhr(evento.request)) return
   evento.respondWith(responder(evento.request))
 })

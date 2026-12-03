@@ -86,7 +86,7 @@ function desenharResultados(app, topo, livros, termo, aviso = '') {
   adicionarEventos(app, livros, termo)
 }
 
-async function resultados(app, parametros) {
+async function resultados(app, parametros, { silencioso = false } = {}) {
   if (!parametros.has('q')) {
     const ultimaBusca = ler(chaveUltimaBusca)
     if (typeof ultimaBusca === 'string' && ultimaBusca.trim()) {
@@ -107,14 +107,17 @@ async function resultados(app, parametros) {
   const endereco = window.location.hash
   const chave = `busca:${termo}`
   guardar(chaveUltimaBusca, termo)
-  app.innerHTML = `${topo}<section class="tela resultados resultados--carregando">${esqueleto()}</section>`
+  if (!silencioso) {
+    app.innerHTML = `${topo}<section class="tela resultados resultados--carregando">${esqueleto()}</section>`
+  }
 
   let livros
   try {
     livros = await buscarLivros(termo)
   } catch (erro) {
     if (saiuDaTela(endereco)) return
-    const tentarDeNovo = () => resultados(app, parametros)
+    if (silencioso) return
+    const tentarDeNovo = opcoes => resultados(app, parametros, opcoes)
     if (falhaTemporaria(erro)) {
       const guardados = ler(chave)
       if (guardados !== null) {

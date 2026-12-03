@@ -4,7 +4,7 @@
 // index.html sobe do SW e a página fica branca (os módulos falham).
 // Não chama a API. Não substitui cache.js.
 //
-const CACHE = 'oql-casco-v4'
+const CACHE = 'oql-casco-v5'
 const CAMINHO_DO_SW = '/sw.js'
 
 function podeRegistrar() {
@@ -44,11 +44,13 @@ function urlDeRede(bruto) {
   }
 }
 
-function urlsCarregadas() {
+function urlsCarregadas({ incluirRecursos = false } = {}) {
   const pagina = window.location.href.split('#')[0]
-  const recursos = performance.getEntriesByType('resource').map(entrada => entrada.name)
   const tags = [...document.querySelectorAll('script[src], link[href]')]
     .map(el => el.src || el.href)
+  const recursos = incluirRecursos
+    ? performance.getEntriesByType('resource').map(entrada => entrada.name)
+    : []
   return [pagina, ...urlsFixas(), ...tags, ...recursos]
     .map(urlDeRede)
     .filter(Boolean)
@@ -83,9 +85,10 @@ async function guardarLista(urls) {
         headers: folhaGlobal ? { Accept: 'text/css' } : {},
       })
       const resposta = await cache.match(chave)
-      if (resposta && folhaGlobal) {
+      if (resposta) {
         const tipo = resposta.headers.get('content-type') || ''
-        if (tipo.includes('javascript')) await cache.delete(chave)
+        if (folhaGlobal && tipo.includes('javascript')) await cache.delete(chave)
+        else return
       }
       await cache.add(pedido)
     } catch {
@@ -105,14 +108,16 @@ function enviarParaAquecer(registro, urls) {
   }
 }
 
+let grafoAquecido = false
+
 async function registrarCasco() {
   if (!podeRegistrar()) return
-  const urls = urlsCarregadas()
+  const urls = urlsCarregadas({ incluirRecursos: true })
   const noCliente = guardarLista(urls)
   try {
     const registro = await navigator.serviceWorker.register(CAMINHO_DO_SW)
     await navigator.serviceWorker.ready
-    enviarParaAquecer(registro, urlsCarregadas())
+    enviarParaAquecer(registro, urlsCarregadas({ incluirRecursos: true }))
   } catch {
     // sem worker: o Cache Storage ainda pode servir no próximo F5
   }
@@ -121,7 +126,9 @@ async function registrarCasco() {
 
 function aquecerCasco() {
   if (!podeRegistrar()) return
-  const urls = urlsCarregadas()
+  const incluirRecursos = !grafoAquecido
+  grafoAquecido = true
+  const urls = urlsCarregadas({ incluirRecursos })
   guardarLista(urls).catch(() => {})
   navigator.serviceWorker.getRegistration(CAMINHO_DO_SW)
     .then(registro => {

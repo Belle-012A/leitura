@@ -3,6 +3,7 @@ import { mapaderotas } from './rotas/rotas.js'
 import { navbar } from './navbar/navbar.js'
 import naoEncontrada from './paginas/naoEncontrada/naoEncontrada.js'
 import { aquecerCasco, registrarCasco } from './servicos/casco.js'
+import { limparReconexao } from './componentes/falha/falha.js'
 
 const app = document.getElementById('app')
 
@@ -28,6 +29,7 @@ function encontrarPagina(hash) {
 }
 
 async function renderizarPagina() {
+  limparReconexao()
   const hash = window.location.hash || '#/inicio'
   const encontrado = encontrarPagina(hash)
 

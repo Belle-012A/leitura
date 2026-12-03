@@ -12,16 +12,56 @@ function avisoDeCache(quando, semInternet) {
     </div>`
 }
 
+let aoReconectar = null
+let reconexaoLigada = false
+let ultimoRetry = 0
+let tentativaEmCurso = false
+
+function limparReconexao() {
+  aoReconectar = null
+}
+
+function dispararReconexao() {
+  const agora = Date.now()
+  if (agora - ultimoRetry < 1500) return
+  aoReconectar?.()
+}
+
+function observarReconexao() {
+  if (reconexaoLigada) return
+  reconexaoLigada = true
+  window.addEventListener('online', dispararReconexao)
+  window.addEventListener('focus', dispararReconexao)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') dispararReconexao()
+  })
+}
+
 function ligarNovaTentativa(app, tentarDeNovo) {
   const botao = app.querySelector('#btn-tentar, [data-tentar-cache]')
   if (!botao) return
-  botao.addEventListener('click', async () => {
-    botao.disabled = true
-    const carregando = tentarDeNovo()
-    createIcons({ icons })
-    await carregando
-    createIcons({ icons })
-  })
+  observarReconexao()
+
+  async function tentar(silencioso) {
+    if (tentativaEmCurso) return
+    ultimoRetry = Date.now()
+    tentativaEmCurso = true
+    aoReconectar = null
+    if (!silencioso) botao.disabled = true
+    try {
+      await tentarDeNovo({ silencioso: Boolean(silencioso) })
+      createIcons({ icons })
+    } finally {
+      tentativaEmCurso = false
+      if (botao.isConnected) {
+        botao.disabled = false
+        if (!aoReconectar) aoReconectar = () => tentar(true)
+      }
+    }
+  }
+
+  aoReconectar = () => tentar(true)
+  botao.addEventListener('click', () => tentar(false))
 }
 
 // A tela inteira não carregou (regra A3: estado de erro e de sem internet).
@@ -44,4 +84,4 @@ function mostrarFalha(app, erro, tentarDeNovo, topo = '') {
   ligarNovaTentativa(app, tentarDeNovo)
 }
 
-export { mostrarFalha, avisoDeCache, ligarNovaTentativa }
+export { mostrarFalha, avisoDeCache, ligarNovaTentativa, limparReconexao }
