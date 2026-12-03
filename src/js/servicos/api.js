@@ -18,11 +18,13 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 // enderecoDaApi('/api/livros', { q: 'café' }) -> ".../api/livros?q=caf%C3%A9"
 // Parâmetro vazio não vai no endereço.
+
+// monta a URL completa da API, incluindo parâmetros de consulta
 function enderecoDaApi(caminho, parametros = {}) {
   const url = new URL(caminho, API_URL)
   for (const [nome, valor] of Object.entries(parametros)) {
     if (valor !== '' && valor !== null && valor !== undefined) {
-      url.searchParams.set(nome, valor)
+      url.searchParams.set(nome, valor) // usa a classe nativa url pra codificar caracteres especiais automaticamente (ex.: espaço vira %20, acento vira %C3%A9)
     }
   }
   return url.toString()
@@ -54,6 +56,9 @@ async function pedir(url, { aceitar404 = false } = {}) {
   const tentativas = navigator.onLine === false ? 1 : 3
   let ultimaFalhaHttp = null
 
+  // coração do app, unico lugar onde tem fetch, onde ele traz o JSON do backend, e onde ele trata falhas de rede e HTTP.
+
+  // esse bloco do for é o que implementa a regra A3: se o fetch falhar, tenta de novo algumas vezes antes de desistir. Se falhar por falta de conexão, não tenta de novo (porque não adianta). Se falhar com erro HTTP 5xx, tenta de novo algumas vezes (porque o backend pode estar subindo). Se falhar com erro HTTP 4xx, não tenta de novo (porque é erro do pedido, não do backend).
   for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
     let resposta
     try {
@@ -67,6 +72,7 @@ async function pedir(url, { aceitar404 = false } = {}) {
       continue
     }
 
+    // aqui o fetch deu certo, mas o backend respondeu com erro HTTP. Se for 404 e aceitar404, devolve null. Se for outro erro HTTP, lança erro com mensagem para a tela. Se for 5xx, tenta de novo algumas vezes antes de desistir.
     if (resposta.status === 404 && aceitar404) return null
     if (!resposta.ok) {
       // o backend explica o motivo em "detail" (422: pedido inválido; 503: Open Library fora)
@@ -100,8 +106,11 @@ function converterLivro(livro) {
     descricao: livro.descricao ?? '',
   }
 }
+// depois que os dados chegarem no servidor, essa função vai garantir que mesmo que o back envie 
+// um objeto incompleto, essa função vai preencher todos os campos esperados pelo app, 
+// usando valores padrão, e isso vai evitar que a tela trave tentando ler propriedades inexistentes. Por exemplo, se o backend enviar { chave: '/works/OL27448W', id: 'OL27448W' },
 
-async function buscarLivros(termo) {
+async function buscarLivros(termo) { // recebe o termo que o usuário digitou  
   const dados = await pedir(enderecoDaApi('/api/livros', { q: termo }))
   if (!Array.isArray(dados)) throw new Error('O serviço de busca retornou uma resposta inválida.')
   return dados.map(converterLivro)
