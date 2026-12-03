@@ -6,7 +6,7 @@ Esta é a conversão da regra A2: a tela recebe os nomes do app
 """
 import re
 
-from app.models.livro import Livro
+from app.models.livro import Livro, capa_id_valido
 
 
 def ano_de(texto):
@@ -31,7 +31,7 @@ def livro_da_busca(doc):
             titulo=doc.get('title') or '',
             autores=doc.get('author_name') or [],
             ano=doc.get('first_publish_year'),
-            capa_id=doc.get('cover_i'),
+            capa_id=doc.get('cover_i') if capa_id_valido(doc.get('cover_i')) else None,
             assuntos=doc.get('subject') or [],
         )
     except ValueError:
@@ -46,7 +46,7 @@ def livro_da_obra(obra_id, obra, nomes_dos_autores):
         titulo=obra.get('title') or '',
         autores=nomes_dos_autores,
         ano=ano_de(obra.get('first_publish_date')),
-        capa_id=covers[0] if covers else None,
+        capa_id=next((capa for capa in covers if capa_id_valido(capa)), None),
         assuntos=obra.get('subjects') or [],
         descricao=descricao_de(obra.get('description')),
     )

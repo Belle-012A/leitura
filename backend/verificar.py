@@ -80,7 +80,12 @@ print('\nCLIENTE · Open Library (respostas simuladas)')
 busca_ok = {'docs': [doc]}
 cliente = falso({'/search.json': (200, busca_ok)})
 checar('busca devolve os documentos', cliente.buscar('machine', 5) == busca_ok)
-checar('busca sem resultado vira {"docs": []}', falso({'/search.json': (404, {})}).buscar('x', 5) == {'docs': []})
+checar('busca sem resultado vira {"docs": []}', falso({'/search.json': (200, {'docs': []})}).buscar('x', 5) == {'docs': []})
+try:
+    falso({'/search.json': (404, {})}).buscar('x', 5)
+    checar('404 na busca vira OpenLibraryIndisponivel', False)
+except OpenLibraryIndisponivel as erro:
+    checar('404 na busca vira OpenLibraryIndisponivel', '404' in str(erro))
 checar('obra inexistente devolve None', falso({}).obra('OL0W') is None)
 try:
     falso({'/search.json': (500, {})}).buscar('x', 5)
@@ -95,7 +100,7 @@ except OpenLibraryIndisponivel as erro:
 
 # ---------- controller: obra com autores ----------
 print('\nCONTROLLER · obra com nomes dos autores')
-obra = {'title': 'The Lord of the Rings', 'covers': [14625765],
+obra = {'title': 'The Lord of the Rings', 'covers': [-1, 0, 'inválida', 14625765],
         'first_publish_date': '1954', 'subjects': ['Fiction'],
         'description': {'value': 'Uma saga.'},
         'authors': [{'author': {'key': '/authors/OL26320A'}}]}
@@ -107,6 +112,7 @@ dados = LivroController(cliente_obra).obter('OL27448W')
 checar('obra traz o nome do autor', dados['autores'] == ['J. R. R. Tolkien'])
 checar('obra traz o ano', dados['ano'] == 1954)
 checar('obra traz a descrição', dados['descricao'] == 'Uma saga.')
+checar('obra pula IDs de capa inválidos', dados['capa'] == 'https://covers.openlibrary.org/b/id/14625765-M.jpg')
 checar('obra traz a chave no formato do app', dados['chave'] == '/works/OL27448W')
 checar('obra inexistente devolve None', LivroController(falso({})).obter('OL0W') is None)
 try:
