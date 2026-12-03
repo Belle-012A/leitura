@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url'
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const windows = process.platform === 'win32'
 const locais = windows
-  ? [path.join(raiz, 'backend', '.venv', 'Scripts', 'python.exe')]
+  ? [
+    path.join(raiz, 'runtime', 'win-x64', 'python', 'python.exe'),
+    path.join(raiz, 'backend', '.venv', 'Scripts', 'python.exe'),
+  ]
   : [
     path.join(raiz, 'backend', '.venv', 'bin', 'python'),
     path.join(raiz, 'backend', '.venv', 'bin', 'python3'),

@@ -113,22 +113,35 @@ O molde completo, com esqueleto, `saiuDaTela` depois de cada `await` e `mostrarF
 
 ## Como rodar
 
+### Rodar pelo pendrive (Windows x64)
+
+Copie a pasta `leitura` inteira, incluindo `node_modules/` e `runtime/`. Dê
+dois cliques em `iniciar.cmd`: ele abre o backend e o Vite em janelas separadas
+e abre o app no navegador. Não precisa instalar Node.js, Python ou baixar
+dependências no outro computador. Deixe as duas janelas abertas enquanto usar
+o app. O pacote portátil é para Windows x64 e inclui Node.js 26.14.0 e Python
+3.15.0.
+
+O app consulta a Open Library, então buscas de livros ainda precisam de
+conexão com a internet. O backend e a interface iniciam sem internet.
+
 ### Pré-requisitos
 
-- **Node.js 22 LTS** (o projeto foi montado com Node 22.19) e npm.
-- **Python 3.10 ou mais novo**, só se for rodar a API (seção "Backend").
+- Para iniciar pelo `iniciar.cmd`, não é necessário instalar runtimes.
+- Para rodar os comandos `npm` manualmente, use Node.js 22.12 ou mais novo.
 - **VS Code** para editar o código.
 - Para o celular: **Android Studio** com um emulador ou um aparelho com depuração USB ligada.
 
 ### 1. Instalar as dependências
 
-Na pasta do projeto (`o-que-devo-ler`):
+Para desenvolvimento manual, na pasta do projeto (`leitura`):
 
 ```bash
 npm install
 ```
 
-As dependências já estão listadas em `package.json`: Vite, `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, `@capacitor/preferences` e lucide. Não há chave de API para configurar.
+As dependências já estão listadas em `package.json`. Para usar pelo pendrive,
+preserve a pasta `node_modules/` e não precisa executar `npm install`.
 
 ### 2. Rodar no navegador (desenvolvimento)
 
@@ -243,34 +256,23 @@ Rotas:
 
 Erros: 422 (pedido mal formado), 404 (livro não existe), 503 (a Open Library não respondeu).
 
-### Instalar o Python (uma vez)
-
-- **Windows, pelo terminal:** `winget install --id Python.Python.3.12 --exact --scope user`
-- **Ou** baixe em https://www.python.org/downloads/ e marque "Add python.exe to PATH".
-
-Feche e abra o terminal e confira com `python --version` (3.10 ou mais novo).
-
-### Preparar a API (uma vez)
-
-Na raiz do projeto (`o-que-devo-ler`):
-
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt     # Windows
-# .venv/bin/pip install -r requirements.txt         # Linux e macOS
-cd ..
-```
-
-O `.venv` fica dentro de `backend/`. Não precisa ativá-lo: os atalhos do npm usam o Python dele.
-
 ### Rodar a API
+
+No Windows x64, dê dois cliques em `iniciar.cmd` para iniciar a API e o Vite.
+O Python portátil e as dependências da API ficam em `runtime/win-x64/`; o
+projeto não precisa criar um `.venv` nem baixar pacotes no computador de destino.
+
+Em um computador que já tenha Node.js instalado, também é possível iniciar a API
+manualmente pela raiz do projeto:
 
 ```bash
 npm run api:dev
 ```
 
-Abra `http://127.0.0.1:8000/docs` para testar as rotas. Para o celular, a API precisa escutar em todas as redes: troque o script por `uvicorn main:app --app-dir backend --host 0.0.0.0` (no venv) e ajuste `VITE_API_URL` no `.env`.
+O script usa primeiro o Python portátil dentro de `runtime/`.
+Abra `http://127.0.0.1:8000/docs` para testar as rotas. Para o celular, ajuste
+o host de `api:dev` para `0.0.0.0` e configure `VITE_API_URL` com o IP do
+computador na rede.
 
 ### Testar o backend (sem internet)
 
