@@ -14,6 +14,10 @@ import { saiuDaTela } from '../../util/tela.js'
 // Tela 3 · Detalhe: um livro escolhido, aberto pelo id na rota (#/detalhe/OL27448W).
 // Tem de funcionar depois de F5: o id vem do endereço, não de memória.
 
+// esse é uma função auxiliar bem simples, onde ela vai padronizar o nome da chave que vai 
+// ser usada pra guardar o livro no cache, e essa chave vai ser única por livro, 
+// então ela vai usar o id do livro. Por exemplo, se o id for OL27448W, a chave vai ser 
+// livro:OL27448W.
 function chaveDoLivro(id) {
   return `livro:${id}`
 }
@@ -73,6 +77,7 @@ function htmlDoLivro(livro, aviso) {
     </section>`
 }
 
+// botao de favorito: quando o usuário clica, alterna entre salvo e não salvo, e muda o ícone.
 function adicionarEventos(livro, endereco) {
   const botao = document.getElementById('btn-favorito')
   if (!botao) return
@@ -91,6 +96,7 @@ function adicionarEventos(livro, endereco) {
   })
 }
 
+// evita imagens quebradas: tenta carregar a capa do livro, se não tiver, tenta a capa da busca, se não tiver, mostra o ícone de sem capa.
 function carregarCapa(app, livro, capaDaBusca) {
   const capas = [...new Set([livro.capa, capaDaBusca].map(enderecoDaCapa).filter(Boolean))]
   const quadro = app.querySelector('.detalhe__capa')
@@ -135,6 +141,7 @@ function desenharVazio(app, topo, titulo, texto) {
   })}`
 }
 
+// vai orquestrar a tela de detalhe: pega o id do livro da rota, busca os dados no backend, guarda no cache, e desenha a tela. Se falhar, mostra mensagem de erro.
 async function detalhe(app, parametros, { silencioso = false } = {}) {
   const id = parametros.get('id')
   const termo = parametros.get('q')?.trim()
